@@ -498,18 +498,6 @@ class AuthentificationApp(ctk.CTk):
         self.connected = True
         self.destroy()
 
-    def submit(self):
-
-        if not self.user.get().strip() or not self.pw.get():
-            self.msg.configure(text="Renseigne tes identifiants.")
-            return
-
-        # TODO : vérifier les identifiants dans Supabase
-
-        self.msg.configure(
-            text="Vérification des identifiants à implémenter."
-        )
-
 if __name__ == "__main__":
 
     ctk.set_appearance_mode("dark")

@@ -305,11 +305,17 @@ class Page(CTkFrame):
         top = self.winfo_toplevel()
 
         if db.current_user_id() is None:
+            top.withdraw()
+
             auth = AuthentificationApp()
             auth.mainloop()
 
             if auth.connected:
+                top.deiconify()
                 self.after_auth()
+            else:
+                top.destroy()
+
             return
 
         box = CTkToplevel(top)
@@ -341,7 +347,6 @@ class Page(CTkFrame):
             fg_color=GREY, hover_color="#3a3a3a",
             command=box.destroy
         ).pack(pady=4)
-
         def logout():
             db.sign_out()
             box.destroy()

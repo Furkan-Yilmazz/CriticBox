@@ -8,7 +8,7 @@ from customtkinter import *
 
 import db
 from fiche import Fiche
-from connexion import LoginDialogCorr
+from authentification import AuthentificationApp
 from theme import BG, COVER_SIZE, GREY, PANEL, RED, download_image, placeholder
 
 set_appearance_mode("dark")
@@ -303,8 +303,13 @@ class Page(CTkFrame):
 
     def show_profile(self):
         top = self.winfo_toplevel()
+
         if db.current_user_id() is None:
-            LoginDialog(top, self.after_auth)
+            auth = AuthentificationApp()
+            auth.mainloop()
+
+            if auth.connected:
+                self.after_auth()
             return
 
         box = CTkToplevel(top)
@@ -312,8 +317,30 @@ class Page(CTkFrame):
         box.geometry("300x190")
         box.resizable(False, False)
         box.transient(top)
-        CTkLabel(box, text="👤  " + (db.current_pseudo() or "Connecté"),
-                 font=("Arial", 16, "bold"), text_color="white").pack(pady=(30, 18))
+
+        CTkLabel(
+            box,
+            text="👤  " + (db.current_pseudo() or "Connecté"),
+            font=("Arial", 16, "bold"),
+            text_color="white"
+        ).pack(pady=(30, 18))
+
+        def logout():
+            db.sign_out()
+            box.destroy()
+            self.after_auth()
+
+        CTkButton(
+            box, text="SE DÉCONNECTER", width=160,
+            fg_color=RED, hover_color="#c70022",
+            command=logout
+        ).pack(pady=4)
+
+        CTkButton(
+            box, text="FERMER", width=160,
+            fg_color=GREY, hover_color="#3a3a3a",
+            command=box.destroy
+        ).pack(pady=4)
 
         def logout():
             db.sign_out()

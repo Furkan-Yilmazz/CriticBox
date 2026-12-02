@@ -2,10 +2,9 @@
 
 from customtkinter import CTk
 
-import db
 from films import FilmsPage
 from games import GamesPage
-from connexion import LoginDialog
+from authentification import AuthentificationApp
 
 PAGES = {"film": FilmsPage, "jeu": GamesPage}
 
@@ -13,15 +12,12 @@ PAGES = {"film": FilmsPage, "jeu": GamesPage}
 class App(CTk):
     def __init__(self, start="film"):
         super().__init__()
+
         self.geometry("1100x700")
         self.pages = {}
         self.current = None
-        self.show(start)
-        self.after(300, self.ask_login)  # propose de se connecter au démarrage
 
-    def ask_login(self):
-        if db.current_user_id() is None:
-            LoginDialog(self, self.refresh_all)
+        self.show(start)
 
     def refresh_all(self):
         for page in self.pages.values():
@@ -41,8 +37,13 @@ class App(CTk):
 
 
 def run(start="film"):
-    App(start).mainloop()
+    # Afficher la grande fenêtre d'authentification
+    auth = AuthentificationApp()
+    auth.mainloop()
 
+    # Afficher le catalogue uniquement après connexion
+    if auth.connected:
+        App(start).mainloop()
 
 if __name__ == "__main__":
     run("film")

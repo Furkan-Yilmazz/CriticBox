@@ -136,3 +136,52 @@ class ConnexionApp(ctk.CTk):
 if __name__ == "__main__":
     ctk.set_appearance_mode("dark")
     ConnexionApp().mainloop()
+class LoginDialog(ctk.CTkToplevel):
+    def __init__(self, master, on_success):
+        super().__init__(master)
+
+        self.on_success = on_success
+
+        self.title("Connexion – GAMES")
+        self.geometry("400x300")
+        self.resizable(False, False)
+        self.transient(master)
+        self.grab_set()
+
+        ctk.CTkLabel(
+            self,
+            text="CONNEXION",
+            font=("Arial", 24, "bold")
+        ).pack(pady=20)
+
+        self.user = ctk.CTkEntry(
+            self, placeholder_text="Ton pseudo"
+        )
+        self.user.pack(padx=30, pady=10, fill="x")
+
+        self.pw = ctk.CTkEntry(
+            self, placeholder_text="Mot de passe", show="•"
+        )
+        self.pw.pack(padx=30, pady=10, fill="x")
+
+        self.msg = ctk.CTkLabel(self, text="")
+        self.msg.pack(pady=5)
+
+        ctk.CTkButton(
+            self,
+            text="SE CONNECTER",
+            command=self.submit
+        ).pack(padx=30, pady=15, fill="x")
+
+    def submit(self):
+        if not self.user.get().strip() or not self.pw.get():
+            self.msg.configure(
+                text="Renseigne tes identifiants."
+            )
+            return
+
+        # La vérification avec la base de données
+        # sera ajoutée ici.
+        self.msg.configure(
+            text="Vérification des identifiants à implémenter."
+        )

@@ -8,7 +8,7 @@ from customtkinter import *
 
 import db
 from fiche import Fiche
-from login import LoginDialog
+from connexion import LoginDialogCorr
 from theme import BG, COVER_SIZE, GREY, PANEL, RED, download_image, placeholder
 
 set_appearance_mode("dark")

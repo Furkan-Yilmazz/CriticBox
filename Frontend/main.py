@@ -5,7 +5,7 @@ from customtkinter import CTk
 import db
 from films import FilmsPage
 from games import GamesPage
-from login import LoginDialog
+from connexion import LoginDialog
 
 PAGES = {"film": FilmsPage, "jeu": GamesPage}
 

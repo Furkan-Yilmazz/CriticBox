@@ -1,49 +1,59 @@
-"""affiche la page des films ou celle des jeux."""
+"""Fenêtre principale de GAMES & FILMS."""
 
-from customtkinter import CTk
+from customtkinter import *
 
 from films import FilmsPage
 from games import GamesPage
 from authentification import AuthentificationApp
 
-PAGES = {"film": FilmsPage, "jeu": GamesPage}
+set_appearance_mode("dark")
+
+PAGES = {
+    "film": FilmsPage,
+    "jeu": GamesPage
+}
 
 
 class App(CTk):
+
     def __init__(self, start="film"):
         super().__init__()
 
-        self.geometry("1100x700")
         self.pages = {}
         self.current = None
 
+        self.geometry("1200x800")
+        self.minsize(1000, 650)
+
         self.show(start)
+
+    def show(self, kind):
+
+        if self.current is not None:
+            self.current.pack_forget()
+
+        if kind not in self.pages:
+            self.pages[kind] = PAGES[kind](self, self.show)
+
+        self.current = self.pages[kind]
+        self.current.pack(fill="both", expand=True)
+
+        self.title(self.current.cfg["window_title"])
 
     def refresh_all(self):
         for page in self.pages.values():
             page.refresh_favorites()
 
-    def show(self, kind):
-        if kind == self.current:
-            return
-        if self.current:
-            self.pages[self.current].pack_forget()
-        if kind not in self.pages:
-            self.pages[kind] = PAGES[kind](self, self.show)
-        page = self.pages[kind]
-        page.pack(fill="both", expand=True)
-        self.title(page.cfg["window_title"])
-        self.current = kind
-
 
 def run(start="film"):
-    # Afficher la grande fenêtre d'authentification
+
     auth = AuthentificationApp()
     auth.mainloop()
 
-    # Afficher le catalogue uniquement après connexion
-    if auth.connected:
-        App(start).mainloop()
+    if auth.connected or getattr(auth, "guest", False):
+        app = App(start)
+        app.mainloop()
+
 
 if __name__ == "__main__":
     run("film")

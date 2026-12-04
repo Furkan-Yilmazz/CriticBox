@@ -202,24 +202,28 @@ class MainContent(CTkFrame):
             pass
         self.after(150, self._poll_posters)
 
-
-# ───────────────────────────────────────────────
 # Fenêtre principale
-# ───────────────────────────────────────────────
-class FilmsPage(CTk):
-    def __init__(self):
-        super().__init__()
 
-        self.title("Film")
-        self.geometry("1100x700")
-        self.configure(fg_color=BG)
+class FilmsPage(CTkFrame):
+
+    def __init__(self, master, on_switch):
+        super().__init__(master, fg_color=BG, corner_radius=0)
 
         self.sidebar = Sidebar(self)
         self.sidebar.pack(side="left", fill="y")
 
+        # Navigation vers les jeux
+        self.sidebar.btn_jeux.configure(
+            command=lambda: on_switch("jeu")
+        )
+
+        # Le bouton films reste sur la page actuelle
+        self.sidebar.btn_films.configure(
+            command=lambda: on_switch("film")
+        )
+
         self.content = MainContent(self)
         self.content.pack(side="left", fill="both", expand=True)
-
 
 if __name__ == "__main__":
     app = FilmsPage()

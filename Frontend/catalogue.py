@@ -150,9 +150,29 @@ class Page(CTkFrame):
         header.pack(fill="x", padx=25, pady=(25, 0))
         CTkLabel(header, text=cfg["heading"], font=("Arial", 24, "bold"),
                  text_color="white").pack(side="left")
-        CTkButton(header, text="👤", width=36, height=36, corner_radius=18,
-                  fg_color="#3a3a3a", hover_color="#4a4a4a",
-                  command=self.show_profile).pack(side="right", anchor="n")
+        if db.current_user_id() is None:
+            CTkButton(
+                header,
+                text="SE CONNECTER",
+                width=120,
+                height=36,
+                corner_radius=8,
+                fg_color=RED,
+                hover_color="#c70022",
+                font=("Arial", 11, "bold"),
+                command=self.show_profile
+            ).pack(side="right", anchor="n")
+        else:
+            CTkButton(
+                header,
+                text="👤",
+                width=36,
+                height=36,
+                corner_radius=18,
+                fg_color="#3a3a3a",
+                hover_color="#4a4a4a",
+                command=self.show_profile
+            ).pack(side="right", anchor="n")
 
         self.subtitle = CTkLabel(main, text="Chargement...", font=("Arial", 11),
                                  text_color="#9a9a9a")

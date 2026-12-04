@@ -1,11 +1,12 @@
 
 """
-Auteur : Furkan YILMAZ
-Version : 0.0
-Date : 25/11/2026
+Auteur : Thomas Mendes
+Version : 1.2
+Date : 04/12/2026
 
 Authentification : Inscription et Connexion
 """
+
 import db
 import tkinter as tk
 import customtkinter as ctk
@@ -15,8 +16,9 @@ from PIL import Image, ImageDraw, ImageTk
 RED, RED_HOVER = "#ee0028", "#ff1a40"
 BG, FIELD, LINE, MUTED = "#0d0d0d", "#1b1b1b", "#2b2b2b", "#9a9a9a"
 FONT = "Arial"
-# PANNEAU GAUCHE
 
+
+# PANNEAU GAUCHE
 
 class Hero(tk.Canvas):
 
@@ -79,6 +81,8 @@ class Hero(tk.Canvas):
                 fill="white",
                 font=(FONT, 10, "bold")
             )
+
+
 # CHAMPS DE SAISIE
 
 def field(parent, placeholder, secret=False):
@@ -131,15 +135,21 @@ def field(parent, placeholder, secret=False):
         btn.pack(side="right", padx=4)
 
     return box, entry
+
+
 # APPLICATION D'AUTHENTIFICATION
 
 class AuthentificationApp(ctk.CTk):
 
     PREFS = ["Jeux", "Films", "Les deux"]
 
-    def __init__(self):
+    def __init__(self, start_page="inscription"):
+
         super().__init__(fg_color=BG)
+
         self.connected = False
+        self.guest = False
+
         self.title("GAMES & FILMS")
         self.geometry("1100x760")
         self.minsize(900, 620)
@@ -160,7 +170,7 @@ class AuthentificationApp(ctk.CTk):
 
         self.right.grid(row=0, column=1, sticky="nsew")
 
-        ctk.CTkLabel(
+        self.profil = ctk.CTkLabel(
             self.right,
             text="👤",
             width=30,
@@ -168,16 +178,29 @@ class AuthentificationApp(ctk.CTk):
             corner_radius=15,
             fg_color="#3a3a3a",
             font=(FONT, 12)
-        ).place(relx=1, x=-24, y=20, anchor="ne")
+        )
 
-        self.afficher_inscription()
+        self.profil.place(relx=1, x=-24, y=20, anchor="ne")
+
+        if start_page == "connexion":
+            self.afficher_connexion()
+        else:
+            self.afficher_inscription()
+
+    # NETTOYAGE DE LA PAGE
+
+    def nettoyer_page(self):
+
+        for widget in self.right.winfo_children():
+
+            if widget != self.profil:
+                widget.destroy()
+
     # INSCRIPTION
 
     def afficher_inscription(self):
 
-        for widget in self.right.winfo_children():
-            if widget.winfo_y() != 20:
-                widget.destroy()
+        self.nettoyer_page()
 
         self.title("Créer un compte – GAMES")
 
@@ -293,6 +316,19 @@ class AuthentificationApp(ctk.CTk):
             command=self.submit_inscription
         ).pack(fill="x")
 
+        # BOUTON INVITÉ
+
+        ctk.CTkButton(
+            f,
+            text="CONTINUER EN INVITÉ",
+            height=34,
+            corner_radius=4,
+            fg_color=FIELD,
+            hover_color=LINE,
+            font=(FONT, 10, "bold"),
+            command=self.continuer_invite
+        ).pack(fill="x", pady=(8, 0))
+
         self.msg = ctk.CTkLabel(
             f,
             text="",
@@ -323,13 +359,12 @@ class AuthentificationApp(ctk.CTk):
             width=0,
             command=self.afficher_connexion
         ).pack(side="left", padx=4)
+
     # CONNEXION
 
     def afficher_connexion(self):
 
-        for widget in self.right.winfo_children():
-            if widget.winfo_y() != 20:
-                widget.destroy()
+        self.nettoyer_page()
 
         self.title("Connexion – GAMES")
 
@@ -400,6 +435,19 @@ class AuthentificationApp(ctk.CTk):
             command=self.submit_connexion
         ).pack(fill="x")
 
+        # BOUTON INVITÉ
+
+        ctk.CTkButton(
+            f,
+            text="CONTINUER EN INVITÉ",
+            height=34,
+            corner_radius=4,
+            fg_color=FIELD,
+            hover_color=LINE,
+            font=(FONT, 10, "bold"),
+            command=self.continuer_invite
+        ).pack(fill="x", pady=(8, 0))
+
         self.msg = ctk.CTkLabel(
             f,
             text="",
@@ -429,7 +477,14 @@ class AuthentificationApp(ctk.CTk):
             width=0,
             command=self.afficher_inscription
         ).pack(side="left", padx=4)
+
     # FONCTIONS
+
+    def continuer_invite(self):
+
+        self.guest = True
+        self.connected = False
+        self.destroy()
 
     def set_pref(self, value):
 
@@ -496,7 +551,9 @@ class AuthentificationApp(ctk.CTk):
             return self.msg.configure(text=erreur)
 
         self.connected = True
+        self.guest = False
         self.destroy()
+
 
 if __name__ == "__main__":
 

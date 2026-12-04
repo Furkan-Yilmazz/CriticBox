@@ -1,7 +1,7 @@
 
 """
-Auteur : Thomas Mendes
-Version : 1.2
+Auteur : Thomas Mendes, Furkan YILMAZ
+Version : 1.3
 Date : 04/12/2026
 
 Authentification : Inscription et Connexion
@@ -28,6 +28,9 @@ class Hero(tk.Canvas):
         self.bind("<Configure>", self._draw)
 
     def _draw(self, e):
+        if not self.winfo_exists():      # sécurité : le canvas a été détruit
+            return
+
         w, h = max(e.width, 1), max(e.height, 1)
 
         img = Image.new("RGB", (w, h))
@@ -37,13 +40,10 @@ class Hero(tk.Canvas):
 
         for y in range(h):
             t = (y / h) ** 0.9
-            color = tuple(
-                int(a + (b - a) * t)
-                for a, b in zip(top, bot)
-            )
+            color = tuple(int(a + (b - a) * t) for a, b in zip(top, bot))
             d.line([(0, y), (w, y)], fill=color)
 
-        self._img = ImageTk.PhotoImage(img)
+        self._img = ImageTk.PhotoImage(img, master=self)   # <-- le correctif
 
         self.delete("all")
         self.create_image(0, 0, image=self._img, anchor="nw")

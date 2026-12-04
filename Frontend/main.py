@@ -4,7 +4,7 @@ from customtkinter import *
 
 from films import FilmsPage
 from games import GamesPage
-from authentification import AuthentificationApp
+from authentification import AuthentificationPage
 
 set_appearance_mode("dark")
 
@@ -21,16 +21,38 @@ class App(CTk):
 
         self.pages = {}
         self.current = None
+        self.auth = None
+        self.kind = start
 
         self.geometry("1200x800")
         self.minsize(1000, 650)
 
-        self.show(start)
+        self.show_auth()          # on commence par l'authentification
 
-    def show(self, kind):
-
+    # ----- authentification -----
+    def show_auth(self):
         if self.current is not None:
             self.current.pack_forget()
+            self.current = None
+
+        if self.auth is None:
+            self.auth = AuthentificationPage(self, self.auth_done)
+        else:
+            self.auth.afficher_connexion()
+
+        self.auth.pack(fill="both", expand=True)
+
+    def auth_done(self, connected, guest):
+        self.auth.pack_forget()
+        self.refresh_all()        # met à jour les cœurs / listes si connecté
+        self.show(self.kind)
+
+    # ----- catalogue -----
+    def show(self, kind):
+        if self.current is not None:
+            self.current.pack_forget()
+
+        self.kind = kind
 
         if kind not in self.pages:
             self.pages[kind] = PAGES[kind](self, self.show)
@@ -46,13 +68,7 @@ class App(CTk):
 
 
 def run(start="film"):
-
-    auth = AuthentificationApp()
-    auth.mainloop()
-
-    if auth.connected or getattr(auth, "guest", False):
-        app = App(start)
-        app.mainloop()
+    App(start).mainloop()
 
 
 if __name__ == "__main__":

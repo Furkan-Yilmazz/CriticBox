@@ -13,7 +13,6 @@ PAGES = {
     "jeu": GamesPage
 }
 
-
 class App(CTk):
 
     def __init__(self, start="film"):
@@ -25,7 +24,13 @@ class App(CTk):
         self.geometry("1200x800")
         self.minsize(1000, 650)
 
-        self.show(start)
+        self.auth = AuthentificationApp(self, self.open_app)
+        self.auth.pack(fill="both", expand=True)
+
+    def open_app(self):
+        self.auth.destroy()
+        self.auth = None
+        self.after(10, lambda: self.show("film"))
 
     def show(self, kind):
 
@@ -44,16 +49,9 @@ class App(CTk):
         for page in self.pages.values():
             page.refresh_favorites()
 
-
 def run(start="film"):
-
-    auth = AuthentificationApp()
-    auth.mainloop()
-
-    if auth.connected or getattr(auth, "guest", False):
-        app = App(start)
-        app.mainloop()
-
+    app = App(start)
+    app.mainloop()
 
 if __name__ == "__main__":
     run("film")

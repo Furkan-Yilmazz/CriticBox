@@ -369,12 +369,6 @@ class Page(CTkFrame):
             command=box.destroy
         ).pack(pady=4)
 
-        CTkButton(
-            box, text="SE DÉCONNECTER", width=160,
-            fg_color=RED, hover_color="#c70022",
-            command=logout
-        ).pack(pady=4)
-
     def after_auth(self):
         refresh = getattr(self.winfo_toplevel(), "refresh_all", None)
         if refresh:

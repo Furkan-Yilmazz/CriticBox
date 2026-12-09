@@ -138,21 +138,16 @@ def field(parent, placeholder, secret=False):
 
 
 # APPLICATION D'AUTHENTIFICATION
-
-class AuthentificationApp(ctk.CTk):
+class AuthentificationApp(ctk.CTkFrame):
 
     PREFS = ["Jeux", "Films", "Les deux"]
 
-    def __init__(self, start_page="inscription"):
+    def __init__(self, master, on_success, start_page="inscription"):
+        super().__init__(master, fg_color=BG)
 
-        super().__init__(fg_color=BG)
-
+        self.on_success = on_success
         self.connected = False
         self.guest = False
-
-        self.title("GAMES & FILMS")
-        self.geometry("1100x760")
-        self.minsize(900, 620)
 
         self.grid_columnconfigure((0, 1), weight=1, uniform="c")
         self.grid_rowconfigure(0, weight=1)
@@ -202,7 +197,7 @@ class AuthentificationApp(ctk.CTk):
 
         self.nettoyer_page()
 
-        self.title("Créer un compte – GAMES")
+        self.winfo_toplevel().title("Créer un compte – GAMES")
 
         f = ctk.CTkFrame(
             self.right,
@@ -366,7 +361,7 @@ class AuthentificationApp(ctk.CTk):
 
         self.nettoyer_page()
 
-        self.title("Connexion – GAMES")
+        self.winfo_toplevel().title("Connexion – GAMES")
 
         f = ctk.CTkFrame(
             self.right,
@@ -479,12 +474,10 @@ class AuthentificationApp(ctk.CTk):
         ).pack(side="left", padx=4)
 
     # FONCTIONS
-
     def continuer_invite(self):
-
         self.guest = True
         self.connected = False
-        self.destroy()
+        self.after(10, self.on_success)
 
     def set_pref(self, value):
 
@@ -552,8 +545,7 @@ class AuthentificationApp(ctk.CTk):
 
         self.connected = True
         self.guest = False
-        self.destroy()
-
+        self.after(10, self.on_success)
 
 if __name__ == "__main__":
 

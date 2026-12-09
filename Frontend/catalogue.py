@@ -183,7 +183,7 @@ class Page(CTkFrame):
 
         self.after(100, self.load)
 
-    # ───────── chargement ─────────
+    #chargement
     def load(self):
         items = self.cfg["loader"]()
         favs = db.get_favorites(self.cfg["kind"])
@@ -218,7 +218,7 @@ class Page(CTkFrame):
         if self.pending > 0:
             self.after(150, self._poll_posters)
 
-    # ───────── grille, recherche, favoris
+    #grille, recherche, favoris
     def refresh_grid(self):
         q = self.query.lower().strip()
         self.visible = [c for c in self.cards
@@ -298,7 +298,7 @@ class Page(CTkFrame):
         if pool:
             self.open_fiche(random.choice(pool))
 
-    # ───────── fenêtres
+    #fenêtres
     def open_fiche(self, card):
         if self.fiche is not None and self.fiche.winfo_exists():
             self.fiche.focus()
@@ -325,17 +325,18 @@ class Page(CTkFrame):
         top = self.winfo_toplevel()
 
         if db.current_user_id() is None:
-            top.withdraw()
+            if hasattr(self, "auth") and self.auth.winfo_exists():
+                return
 
-            auth = AuthentificationApp()
-            auth.mainloop()
-
-            if auth.connected:
-                top.deiconify()
+            def success():
+                auth.destroy()
+                self.auth = None
                 self.after_auth()
-            else:
-                top.destroy()
 
+            auth = AuthentificationApp(top, success)
+            auth.place(relx=0, rely=0, relwidth=1, relheight=1)
+            self.auth = auth
+            auth.lift()
             return
 
         box = CTkToplevel(top)
@@ -367,15 +368,12 @@ class Page(CTkFrame):
             fg_color=GREY, hover_color="#3a3a3a",
             command=box.destroy
         ).pack(pady=4)
-        def logout():
-            db.sign_out()
-            box.destroy()
-            self.after_auth()
 
-        CTkButton(box, text="SE DÉCONNECTER", width=160, fg_color=RED,
-                  hover_color="#c70022", command=logout).pack(pady=4)
-        CTkButton(box, text="FERMER", width=160, fg_color=GREY, hover_color="#3a3a3a",
-                  command=box.destroy).pack(pady=4)
+        CTkButton(
+            box, text="SE DÉCONNECTER", width=160,
+            fg_color=RED, hover_color="#c70022",
+            command=logout
+        ).pack(pady=4)
 
     def after_auth(self):
         refresh = getattr(self.winfo_toplevel(), "refresh_all", None)

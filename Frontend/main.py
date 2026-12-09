@@ -1,4 +1,8 @@
-"""Fenêtre principale de GAMES & FILMS."""
+"""
+Auteur : Thomas Mendes
+Version : 1.3
+Date : 09/12/2026
+"""
 
 from customtkinter import *
 
@@ -13,7 +17,6 @@ PAGES = {
     "jeu": GamesPage
 }
 
-
 class App(CTk):
 
     def __init__(self, start="film"):
@@ -25,7 +28,20 @@ class App(CTk):
         self.geometry("1200x800")
         self.minsize(1000, 650)
 
-        self.show(start)
+        self.auth = AuthentificationApp(
+            self,
+            self.open_app
+        )
+
+        self.auth.pack(fill="both", expand=True)
+
+    def open_app(self):
+        print("Connexion réussie")
+        self.auth.destroy()
+        print("Auth détruite")
+        self.show("film")
+        print("Film affiché")
+
 
     def show(self, kind):
 
@@ -41,18 +57,14 @@ class App(CTk):
         self.title(self.current.cfg["window_title"])
 
     def refresh_all(self):
+
         for page in self.pages.values():
             page.refresh_favorites()
 
 
 def run(start="film"):
-
-    auth = AuthentificationApp()
-    auth.mainloop()
-
-    if auth.connected or getattr(auth, "guest", False):
-        app = App(start)
-        app.mainloop()
+    app = App(start)
+    app.mainloop()
 
 
 if __name__ == "__main__":

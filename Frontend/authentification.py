@@ -1,7 +1,10 @@
+
 """
 Auteur : Thomas Mendes
-Version : 1.3
-Date : 09/12/2026
+Version : 1.2
+Date : 04/12/2026
+
+Authentification : Inscription et Connexion
 """
 
 import db
@@ -9,11 +12,16 @@ import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageTk
 
+
 RED, RED_HOVER = "#ee0028", "#ff1a40"
 BG, FIELD, LINE, MUTED = "#0d0d0d", "#1b1b1b", "#2b2b2b", "#9a9a9a"
 FONT = "Arial"
 
+
+# PANNEAU GAUCHE
+
 class Hero(tk.Canvas):
+
     def __init__(self, master):
         super().__init__(master, highlightthickness=0, bd=0, bg="#4d0012")
         self._img = None
@@ -21,9 +29,12 @@ class Hero(tk.Canvas):
 
     def _draw(self, e):
         w, h = max(e.width, 1), max(e.height, 1)
+
         img = Image.new("RGB", (w, h))
         d = ImageDraw.Draw(img)
+
         top, bot = (155, 0, 40), (14, 0, 4)
+
         for y in range(h):
             t = (y / h) ** 0.9
             color = tuple(
@@ -31,7 +42,9 @@ class Hero(tk.Canvas):
                 for a, b in zip(top, bot)
             )
             d.line([(0, y), (w, y)], fill=color)
+
         self._img = ImageTk.PhotoImage(img)
+
         self.delete("all")
         self.create_image(0, 0, image=self._img, anchor="nw")
 
@@ -69,7 +82,11 @@ class Hero(tk.Canvas):
                 font=(FONT, 10, "bold")
             )
 
+
+# CHAMPS DE SAISIE
+
 def field(parent, placeholder, secret=False):
+
     box = ctk.CTkFrame(
         parent,
         fg_color=FIELD,
@@ -96,6 +113,7 @@ def field(parent, placeholder, secret=False):
     entry.pack(side="left", fill="both", expand=True, padx=(6, 0))
 
     if secret:
+
         btn = ctk.CTkButton(
             box,
             text="Afficher",
@@ -109,6 +127,7 @@ def field(parent, placeholder, secret=False):
 
         def toggle():
             hidden = entry.cget("show") == "•"
+
             entry.configure(show="" if hidden else "•")
             btn.configure(text="Masquer" if hidden else "Afficher")
 
@@ -117,15 +136,23 @@ def field(parent, placeholder, secret=False):
 
     return box, entry
 
-class AuthentificationApp(ctk.CTkFrame):
+
+# APPLICATION D'AUTHENTIFICATION
+
+class AuthentificationApp(ctk.CTk):
+
     PREFS = ["Jeux", "Films", "Les deux"]
 
-    def __init__(self, master, on_success, start_page="inscription"):
-        super().__init__(master, fg_color=BG)
+    def __init__(self, start_page="inscription"):
 
-        self.on_success = on_success
+        super().__init__(fg_color=BG)
+
         self.connected = False
         self.guest = False
+
+        self.title("GAMES & FILMS")
+        self.geometry("1100x760")
+        self.minsize(900, 620)
 
         self.grid_columnconfigure((0, 1), weight=1, uniform="c")
         self.grid_rowconfigure(0, weight=1)
@@ -160,13 +187,22 @@ class AuthentificationApp(ctk.CTkFrame):
         else:
             self.afficher_inscription()
 
+    # NETTOYAGE DE LA PAGE
+
     def nettoyer_page(self):
+
         for widget in self.right.winfo_children():
+
             if widget != self.profil:
                 widget.destroy()
 
+    # INSCRIPTION
+
     def afficher_inscription(self):
+
         self.nettoyer_page()
+
+        self.title("Créer un compte – GAMES")
 
         f = ctk.CTkFrame(
             self.right,
@@ -227,11 +263,13 @@ class AuthentificationApp(ctk.CTkFrame):
 
         row = ctk.CTkFrame(f, fg_color="transparent")
         row.pack(fill="x")
+
         row.grid_columnconfigure((0, 1, 2), weight=1, uniform="p")
 
         self.pref_btns = {}
 
         for i, p in enumerate(self.PREFS):
+
             b = ctk.CTkButton(
                 row,
                 text=p,
@@ -278,6 +316,8 @@ class AuthentificationApp(ctk.CTkFrame):
             command=self.submit_inscription
         ).pack(fill="x")
 
+        # BOUTON INVITÉ
+
         ctk.CTkButton(
             f,
             text="CONTINUER EN INVITÉ",
@@ -320,8 +360,13 @@ class AuthentificationApp(ctk.CTkFrame):
             command=self.afficher_connexion
         ).pack(side="left", padx=4)
 
+    # CONNEXION
+
     def afficher_connexion(self):
+
         self.nettoyer_page()
+
+        self.title("Connexion – GAMES")
 
         f = ctk.CTkFrame(
             self.right,
@@ -390,6 +435,8 @@ class AuthentificationApp(ctk.CTkFrame):
             command=self.submit_connexion
         ).pack(fill="x")
 
+        # BOUTON INVITÉ
+
         ctk.CTkButton(
             f,
             text="CONTINUER EN INVITÉ",
@@ -431,22 +478,29 @@ class AuthentificationApp(ctk.CTkFrame):
             command=self.afficher_inscription
         ).pack(side="left", padx=4)
 
+    # FONCTIONS
+
     def continuer_invite(self):
+
         self.guest = True
         self.connected = False
-        self.on_success()
+        self.destroy()
 
     def set_pref(self, value):
+
         self.pref.set(value)
 
         for p, b in self.pref_btns.items():
+
             on = p == value
+
             b.configure(
                 fg_color=RED if on else FIELD,
                 hover_color=RED_HOVER if on else LINE
             )
 
     def submit_inscription(self):
+
         pseudo = self.pseudo.get().strip()
         password = self.pw.get()
 
@@ -482,6 +536,7 @@ class AuthentificationApp(ctk.CTkFrame):
             )
 
     def submit_connexion(self):
+
         pseudo = self.user.get().strip()
         password = self.login_pw.get()
 
@@ -497,21 +552,12 @@ class AuthentificationApp(ctk.CTkFrame):
 
         self.connected = True
         self.guest = False
-        self.on_success()
+        self.destroy()
 
 
 if __name__ == "__main__":
+
     ctk.set_appearance_mode("dark")
 
-    root = ctk.CTk()
-    root.geometry("1100x760")
-    root.minsize(900, 620)
-    root.title("GAMES & FILMS")
-
-    def success():
-        print("Connexion réussie.")
-
-    app = AuthentificationApp(root, success)
-    app.pack(fill="both", expand=True)
-
-    root.mainloop()
+    app = AuthentificationApp()
+    app.mainloop()

@@ -1,10 +1,10 @@
-
 """
 Auteur : Thomas Mendes
-Version : 1.2
+Version : 1.3
 Date : 04/12/2026
 
 Authentification : Inscription et Connexion
+(page intégrée à la fenêtre principale, plus de fenêtre CTk séparée)
 """
 
 import db
@@ -17,6 +17,11 @@ RED, RED_HOVER = "#ee0028", "#ff1a40"
 BG, FIELD, LINE, MUTED = "#0d0d0d", "#1b1b1b", "#2b2b2b", "#9a9a9a"
 FONT = "Arial"
 
+# Délai avant de détruire / changer d'écran après un clic sur un bouton :
+# CustomTkinter lance une animation de clic ~100 ms plus tard, il faut
+# attendre qu'elle soit finie (sinon : "invalid command name ...click_animation").
+CLICK_DELAY = 150
+
 
 # PANNEAU GAUCHE
 
@@ -28,6 +33,9 @@ class Hero(tk.Canvas):
         self.bind("<Configure>", self._draw)
 
     def _draw(self, e):
+        if not self.winfo_exists():
+            return
+
         w, h = max(e.width, 1), max(e.height, 1)
 
         img = Image.new("RGB", (w, h))
@@ -43,7 +51,8 @@ class Hero(tk.Canvas):
             )
             d.line([(0, y), (w, y)], fill=color)
 
-        self._img = ImageTk.PhotoImage(img)
+        # master=self : l'image appartient bien à ce canvas
+        self._img = ImageTk.PhotoImage(img, master=self)
 
         self.delete("all")
         self.create_image(0, 0, image=self._img, anchor="nw")
@@ -137,7 +146,7 @@ def field(parent, placeholder, secret=False):
     return box, entry
 
 
-# APPLICATION D'AUTHENTIFICATION
+# PAGE D'AUTHENTIFICATION
 class AuthentificationApp(ctk.CTkFrame):
 
     PREFS = ["Jeux", "Films", "Les deux"]
@@ -352,7 +361,7 @@ class AuthentificationApp(ctk.CTkFrame):
             text_color=RED,
             font=(FONT, 10, "bold"),
             width=0,
-            command=self.afficher_connexion
+            command=lambda: self.after(CLICK_DELAY, self.afficher_connexion)
         ).pack(side="left", padx=4)
 
     # CONNEXION
@@ -416,7 +425,7 @@ class AuthentificationApp(ctk.CTkFrame):
             hover_color=RED_HOVER,
             font=(FONT, 10, "bold"),
             command=self.submit_connexion
-        ).pack(fill="x")
+        ).pack(fill="x", pady=(14, 0))
 
         # BOUTON INVITÉ
 
@@ -458,14 +467,14 @@ class AuthentificationApp(ctk.CTkFrame):
             text_color=RED,
             font=(FONT, 10, "bold"),
             width=0,
-            command=self.afficher_inscription
+            command=lambda: self.after(CLICK_DELAY, self.afficher_inscription)
         ).pack(side="left", padx=4)
 
     # FONCTIONS
     def continuer_invite(self):
         self.guest = True
         self.connected = False
-        self.after(10, self.on_success)
+        self.after(CLICK_DELAY, self.on_success)
 
     def set_pref(self, value):
 
@@ -503,17 +512,18 @@ class AuthentificationApp(ctk.CTkFrame):
                 text="Accepte les conditions d'utilisation pour continuer."
             )
 
-        try:
-            db.sign_up(pseudo, password, self.pref.get())
+        # db.sign_up renvoie (True, None) ou (False, "message d'erreur")
+        ok, erreur = db.sign_up(pseudo, password, self.pref.get())
 
+        if ok:
             self.msg.configure(
                 text="Compte créé ! Tu peux maintenant te connecter.",
                 text_color="#4ade80"
             )
-
-        except Exception as e:
+        else:
             self.msg.configure(
-                text=f"Erreur lors de l'inscription : {e}"
+                text=f"Erreur lors de l'inscription : {erreur}",
+                text_color="#ff6b81"
             )
 
     def submit_connexion(self):
@@ -533,11 +543,21 @@ class AuthentificationApp(ctk.CTkFrame):
 
         self.connected = True
         self.guest = False
-        self.after(10, self.on_success)
+        self.after(CLICK_DELAY, self.on_success)
 
+
+# TEST : lancer ce fichier seul affiche uniquement la page d'authentification
 if __name__ == "__main__":
 
     ctk.set_appearance_mode("dark")
 
-    app = AuthentificationApp()
+    app = ctk.CTk()
+    app.geometry("1100x760")
+    app.minsize(900, 620)
+
+    AuthentificationApp(
+        app,
+        lambda: print("connexion réussie / invité")
+    ).pack(fill="both", expand=True)
+
     app.mainloop()

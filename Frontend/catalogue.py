@@ -9,6 +9,7 @@ from customtkinter import *
 import db
 from fiche import Fiche
 from authentification import AuthentificationApp
+from profil import ProfilPage
 from theme import BG, COVER_SIZE, GREY, PANEL, RED, download_image, placeholder
 
 set_appearance_mode("dark")
@@ -122,7 +123,7 @@ class Card(CTkFrame):
         self.poster = pil_image
         self.cover.configure(image=CTkImage(pil_image, size=COVER_SIZE), text="")
 
-# Fenêtre principale
+# Page principale
 class Page(CTkFrame):
     COLUMNS = 5
 
@@ -130,6 +131,8 @@ class Page(CTkFrame):
         super().__init__(master, fg_color=BG, corner_radius=0)
         self.cfg = cfg
         self.fiche = None
+        self.auth = None
+        self.profil = None
         self.only_favs = False
         self.only_later = False
         self.later_ids = set()
@@ -150,29 +153,9 @@ class Page(CTkFrame):
         header.pack(fill="x", padx=25, pady=(25, 0))
         CTkLabel(header, text=cfg["heading"], font=("Arial", 24, "bold"),
                  text_color="white").pack(side="left")
-        if db.current_user_id() is None:
-            CTkButton(
-                header,
-                text="SE CONNECTER",
-                width=120,
-                height=36,
-                corner_radius=8,
-                fg_color=RED,
-                hover_color="#c70022",
-                font=("Arial", 11, "bold"),
-                command=self.show_profile
-            ).pack(side="right", anchor="n")
-        else:
-            CTkButton(
-                header,
-                text="👤",
-                width=36,
-                height=36,
-                corner_radius=18,
-                fg_color="#3a3a3a",
-                hover_color="#4a4a4a",
-                command=self.show_profile
-            ).pack(side="right", anchor="n")
+        self.profile_btn = CTkButton(header, text="", command=self.show_profile)
+        self.profile_btn.pack(side="right", anchor="n")
+        self.update_profile_button()
 
         self.subtitle = CTkLabel(main, text="Chargement...", font=("Arial", 11),
                                  text_color="#9a9a9a")
@@ -183,7 +166,7 @@ class Page(CTkFrame):
 
         self.after(100, self.load)
 
-    #chargement
+    # ───────── chargement ─────────
     def load(self):
         items = self.cfg["loader"]()
         favs = db.get_favorites(self.cfg["kind"])
@@ -218,7 +201,7 @@ class Page(CTkFrame):
         if self.pending > 0:
             self.after(150, self._poll_posters)
 
-    #grille, recherche, favoris
+    # ───────── grille, recherche, favoris
     def refresh_grid(self):
         q = self.query.lower().strip()
         self.visible = [c for c in self.cards
@@ -298,7 +281,7 @@ class Page(CTkFrame):
         if pool:
             self.open_fiche(random.choice(pool))
 
-    #fenêtres
+    # ───────── fenêtres
     def open_fiche(self, card):
         if self.fiche is not None and self.fiche.winfo_exists():
             self.fiche.focus()
@@ -321,53 +304,58 @@ class Page(CTkFrame):
                            card.is_favorite, favorite_changed,
                            card.item_id in self.later_ids, later_changed)
 
+    def update_profile_button(self):
+        """« SE CONNECTER » si invité, avatar 👤 si connecté."""
+        if db.current_user_id() is None:
+            self.profile_btn.configure(
+                text="SE CONNECTER", width=120, height=36, corner_radius=8,
+                fg_color=RED, hover_color="#c70022", font=("Arial", 11, "bold"))
+        else:
+            self.profile_btn.configure(
+                text="👤", width=36, height=36, corner_radius=18,
+                fg_color="#3a3a3a", hover_color="#4a4a4a", font=("Arial", 14))
+
     def show_profile(self):
         top = self.winfo_toplevel()
 
+        # ── Pas connecté : page d'authentification par-dessus la fenêtre ──
         if db.current_user_id() is None:
-            if hasattr(self, "auth") and self.auth.winfo_exists():
+            if self.auth is not None and self.auth.winfo_exists():
                 return
 
             def success():
-                auth.destroy()
-                self.auth = None
-                self.after_auth()
+                # délai : laisse finir l'animation du bouton cliqué
+                def finish():
+                    if self.auth is not None and self.auth.winfo_exists():
+                        self.auth.destroy()
+                    self.auth = None
+                    self.after_auth()
+                self.after(150, finish)
 
             auth = AuthentificationApp(top, success)
             auth.place(relx=0, rely=0, relwidth=1, relheight=1)
-            self.auth = auth
             auth.lift()
+            self.auth = auth
             return
 
-        box = CTkToplevel(top)
-        box.title("Profil")
-        box.geometry("300x190")
-        box.resizable(False, False)
-        box.transient(top)
+        # ── Connecté : page « Mon profil » par-dessus la fenêtre ──
+        if self.profil is not None and self.profil.winfo_exists():
+            return
 
-        CTkLabel(
-            box,
-            text="👤  " + (db.current_pseudo() or "Connecté"),
-            font=("Arial", 16, "bold"),
-            text_color="white"
-        ).pack(pady=(30, 18))
+        def close_profil():
+            if self.profil is not None and self.profil.winfo_exists():
+                self.profil.destroy()
+            self.profil = None
 
         def logout():
             db.sign_out()
-            box.destroy()
+            close_profil()
             self.after_auth()
 
-        CTkButton(
-            box, text="SE DÉCONNECTER", width=160,
-            fg_color=RED, hover_color="#c70022",
-            command=logout
-        ).pack(pady=4)
-
-        CTkButton(
-            box, text="FERMER", width=160,
-            fg_color=GREY, hover_color="#3a3a3a",
-            command=box.destroy
-        ).pack(pady=4)
+        page = ProfilPage(top, on_back=close_profil, on_logout=logout)
+        page.place(relx=0, rely=0, relwidth=1, relheight=1)
+        page.lift()
+        self.profil = page
 
     def after_auth(self):
         refresh = getattr(self.winfo_toplevel(), "refresh_all", None)
@@ -377,6 +365,7 @@ class Page(CTkFrame):
             self.refresh_favorites()
 
     def refresh_favorites(self):
+        self.update_profile_button()
         favs = db.get_favorites(self.cfg["kind"])
         for card in self.cards:
             card.set_favorite(card.item_id in favs)

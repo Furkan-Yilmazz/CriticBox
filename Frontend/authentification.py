@@ -409,18 +409,6 @@ class AuthentificationApp(ctk.CTkFrame):
 
         ctk.CTkButton(
             f,
-            text="Mot de passe oublié ?",
-            fg_color="transparent",
-            hover=False,
-            text_color=RED,
-            font=(FONT, 9, "bold"),
-            width=0,
-            height=20,
-            command=lambda: self.msg.configure(text="Fonction à venir.")
-        ).pack(anchor="e", pady=(8, 8))
-
-        ctk.CTkButton(
-            f,
             text="SE CONNECTER",
             height=34,
             corner_radius=4,

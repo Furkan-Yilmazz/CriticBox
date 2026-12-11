@@ -102,7 +102,6 @@ def get_favorites(kind):
 
 
 def toggle_favorite(kind, item_id):
-    """Ajoute ou retire un favori."""
     col = COL[kind]
     try:
         q = client().table(T_FAV).select("id_favori").eq("id_utilisateur", _user_id).eq(col, item_id)
@@ -122,7 +121,12 @@ def save_rating(kind, item_id, note, commentaire=None):
     col = COL[kind]
     try:
         client().table(T_NOTE[kind]).upsert(
-            {"id_utilisateur": _user_id, col: item_id, "note": note, "commentaire": commentaire},
+            {
+                "id_utilisateur": _user_id,
+                col: item_id,
+                "note": note,
+                "commentaire": commentaire,
+            },
             on_conflict=f"id_utilisateur,{col}",
         ).execute()
         return True
@@ -130,16 +134,85 @@ def save_rating(kind, item_id, note, commentaire=None):
         print("Erreur save_rating :", e)
         return False
 
-
 def get_rating(kind, item_id):
     col = COL[kind]
     try:
-        rows = (client().table(T_NOTE[kind]).select("note")
-                .eq("id_utilisateur", _user_id).eq(col, item_id).execute().data)
+        rows = (
+            client().table(T_NOTE[kind])
+            .select("note")
+            .eq("id_utilisateur", _user_id)
+            .eq(col, item_id)
+            .execute()
+            .data
+        )
         return rows[0]["note"] if rows else 0
     except Exception as e:
         print("Erreur get_rating :", e)
         return 0
+
+def get_user_review(kind, item_id):
+    if _user_id is None:
+        return None
+    col = COL[kind]
+    try:
+        rows = (
+            client()
+            .table(T_NOTE[kind])
+            .select("note, commentaire")
+            .eq("id_utilisateur", _user_id)
+            .eq(col, item_id)
+            .limit(1)
+            .execute()
+            .data
+        )
+        return rows[0] if rows else None
+    except Exception as e:
+        print("Erreur get_user_review :", e)
+        return None
+
+def get_reviews(kind, item_id):
+    col = COL[kind]
+
+    try:
+        rows = (
+            client()
+            .table(T_NOTE[kind])
+            .select("id_utilisateur, note, commentaire, date_critique")
+            .eq(col, item_id)
+            .order("date_critique", desc=True)
+            .execute()
+            .data
+        )
+
+        if not rows:
+            return []
+        # Récupération des pseudos
+        user_ids = {
+            row["id_utilisateur"]
+            for row in rows
+            if row.get("id_utilisateur") is not None
+        }
+        users = (
+            client()
+            .table(T_USERS)
+            .select("id_utilisateur, pseudo")
+            .in_("id_utilisateur", list(user_ids))
+            .execute()
+            .data
+        )
+        pseudos = {
+            user["id_utilisateur"]: user["pseudo"]
+            for user in users
+        }
+        for row in rows:
+            row["pseudo"] = pseudos.get(
+                row.get("id_utilisateur"),
+                "Utilisateur"
+            )
+        return rows
+    except Exception as e:
+        print("Erreur get_reviews :", e)
+        return []
 
 def add_watchlist(kind, item_id):
     col = COL[kind]

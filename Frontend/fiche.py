@@ -16,7 +16,7 @@ BTN_HOVER = "#3b3b3b"
 
 
 class Fiche(CTkToplevel):
-    W, H = 820, 620
+    W, H = 900, 720
 
     def __init__(self, master, cfg, item, is_favorite, on_favorite,
                  in_later=False, on_later=None):
@@ -33,7 +33,7 @@ class Fiche(CTkToplevel):
         self.poster_result = None  # None = en cours, False = échec, sinon image
 
         self.title(self.titre)
-        self.resizable(False, False)
+        self.resizable(True, True)
         self.configure(fg_color="#101112")
         self.transient(master)
         x = master.winfo_rootx() + (master.winfo_width() - self.W) // 2
@@ -46,7 +46,7 @@ class Fiche(CTkToplevel):
         contenu.grid_columnconfigure(1, weight=1)
         contenu.grid_rowconfigure(0, weight=1)
 
-        # ── Affiche (à gauche) ──
+        #Affiche (à gauche)
         self.poster = CTkLabel(
             contenu, text=self.titre, compound="center",
             image=CTkImage(placeholder(POSTER_SIZE), size=POSTER_SIZE),
@@ -54,7 +54,7 @@ class Fiche(CTkToplevel):
         )
         self.poster.grid(row=0, column=0, padx=(0, 22), sticky="n")
 
-        # ── Informations (à droite) ──
+        #Informations (à droite)
         infos = CTkFrame(contenu, fg_color="transparent")
         infos.grid(row=0, column=1, sticky="nsew")
 
@@ -82,8 +82,12 @@ class Fiche(CTkToplevel):
         self.note_label.pack(side="left", padx=(8, 0))
 
         note = 0
+        self.selected_note = 0
         if db.current_user_id() is not None:
-            note = db.get_rating(self.kind, self.item_id)
+            review = db.get_user_review(self.kind, self.item_id)
+            if review:
+                note = review.get("note") or 0
+                self.selected_note = note
         self.show_note(note)
 
         # Plateformes (jeux uniquement)
@@ -104,6 +108,47 @@ class Fiche(CTkToplevel):
         CTkLabel(infos, text=item.get(cfg["desc_key"]) or "Pas de description.",
                  text_color="#dddddd", font=("Arial", 11), wraplength=480,
                  justify="left", anchor="w").pack(fill="x", pady=(0, 10))
+        CTkLabel(
+            infos,
+            text="TON COMMENTAIRE",
+            text_color="#aaaaaa",
+            font=("Arial", 10),
+            anchor="w"
+        ).pack(fill="x", pady=(5, 2))
+        self.comment_box = CTkTextbox(
+            infos,
+            height=80,
+            fg_color="#1a1a1a",
+            text_color="white"
+        )
+        self.comment_box.pack(fill="x", pady=(0, 5))
+        if db.current_user_id() is not None:
+            review = db.get_user_review(self.kind, self.item_id)
+            if review and review.get("commentaire"):
+                self.comment_box.insert("1.0", review["commentaire"])
+        CTkButton(
+            infos,
+            text="PUBLIER LA CRITIQUE",
+            height=32,
+            fg_color=RED,
+            hover_color="#c70022",
+            command=self.publish_review
+        ).pack(fill="x", pady=(0, 8))
+        CTkLabel(
+            infos,
+            text="CRITIQUES DES UTILISATEURS",
+            text_color="#aaaaaa",
+            font=("Arial", 10),
+            anchor="w"
+        ).pack(fill="x", pady=(5, 2))
+        self.reviews_frame = CTkScrollableFrame(
+            infos,
+            height=150,
+            fg_color="#151515"
+        )
+        self.reviews_frame.pack(fill="x", pady=(0, 5))
+        self.reviews_frame.pack(fill="both", expand=True, pady=(0, 5))
+        self.load_reviews()
 
         # Boutons
         CTkButton(infos, text="FERMER", height=30, fg_color=BTN, hover_color=BTN_HOVER,
@@ -131,7 +176,7 @@ class Fiche(CTkToplevel):
             threading.Thread(target=self._download, args=(url,), daemon=True).start()
             self.after(150, self._wait_poster)
 
-    # ───────── affichage ─────────
+    #affichage
     @staticmethod
     def _info(parent, label, value):
         bloc = CTkFrame(parent, fg_color="transparent")
@@ -165,8 +210,7 @@ class Fiche(CTkToplevel):
             self.focus()
         except Exception:
             pass
-
-    # ───────── affiche ─────────
+    #affiche
     def _download(self, url):
         img = download_image(url, POSTER_SIZE)
         self.poster_result = img if img is not None else False
@@ -182,7 +226,7 @@ class Fiche(CTkToplevel):
         except Exception:
             pass  # la fenêtre a été fermée entre-temps
 
-    # ───────── actions ─────────
+    #actions
     def _logged(self):
         if db.current_user_id() is None:
             self.say("Connecte-toi pour utiliser cette fonction.")
@@ -192,11 +236,79 @@ class Fiche(CTkToplevel):
     def rate(self, n):
         if not self._logged():
             return
-        if db.save_rating(self.kind, self.item_id, n):
-            self.show_note(n)
-            self.say("Note enregistrée.")
+
+        self.selected_note = n
+        self.show_note(n)
+        self.say(f"Note sélectionnée : {n}/5. Clique sur PUBLIER LA CRITIQUE.")
+
+    def publish_review(self):
+        if not self._logged():
+            return
+        if self.selected_note == 0:
+            self.say("Choisis une note sur 5.")
+            return
+        commentaire = self.comment_box.get("1.0", "end-1c").strip()
+        if not commentaire:
+            self.say("Écris un commentaire.")
+            return
+        if db.save_rating(
+                self.kind,
+                self.item_id,
+                self.selected_note,
+                commentaire
+        ):
+            self.say("Critique publiée !")
+            self.load_reviews()
         else:
-            self.say("Impossible d'enregistrer la note.")
+            self.say("Impossible de publier la critique.")
+
+    def load_reviews(self):
+        for widget in self.reviews_frame.winfo_children():
+            widget.destroy()
+        reviews = db.get_reviews(self.kind, self.item_id)
+        if not reviews:
+            CTkLabel(
+                self.reviews_frame,
+                text="Aucune critique pour l'instant.",
+                text_color="#888888"
+            ).pack(pady=10)
+            return
+        for review in reviews:
+            card = CTkFrame(
+                self.reviews_frame,
+                fg_color="#202020",
+                corner_radius=8
+            )
+            card.pack(fill="x", padx=5, pady=5)
+            note = review.get("note") or 0
+            pseudo = review.get("pseudo") or "Utilisateur"
+            commentaire = review.get("commentaire") or ""
+            date = review.get("date_critique") or ""
+            date = str(date).replace("T", " ")[:16]
+            CTkLabel(
+                card,
+                text=f"👤 {pseudo}    ★ {note}/5",
+                text_color="white",
+                font=("Arial", 11, "bold"),
+                anchor="w"
+            ).pack(fill="x", padx=10, pady=(8, 2))
+            if date:
+                CTkLabel(
+                    card,
+                    text=date,
+                    text_color="#777777",
+                    font=("Arial", 9),
+                    anchor="w"
+                ).pack(fill="x", padx=10)
+            CTkLabel(
+                card,
+                text=commentaire,
+                text_color="#dddddd",
+                font=("Arial", 10),
+                anchor="w",
+                justify="left",
+                wraplength=700
+            ).pack(fill="x", padx=10, pady=(5, 8))
 
     def toggle_later(self):
         if not self._logged():

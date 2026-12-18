@@ -1,3 +1,12 @@
+"""
+Auteur: Thomas,Furkan(commentaires)
+Version: 2.0
+ANCIEN PROTOTYPE de la fenêtre de détails d'un jeu (non utilisé par l'appli).
+
+Les données sont écrites « en dur » (Minecraft) : c'était une maquette pour
+dessiner l'interface. La vraie version, branchée sur la base de données, est
+fiche.py.
+"""
 
 from customtkinter import *
 
@@ -14,8 +23,8 @@ class GameApp(CTk):
         self.minsize(620, 420)
         self.configure(fg_color="#090b0d")
 
-        self.popup = None
-        self.note = 4
+        self.popup = None    # la fenêtre de détails (None = fermée)
+        self.note = 4        # note initiale de la maquette
 
         titre = CTkLabel(
             self, text="Mes jeux",
@@ -29,10 +38,10 @@ class GameApp(CTk):
             self, width=165, height=238,
             fg_color="#245c37", corner_radius=7,
             border_width=1, border_color="#168bd0",
-            cursor="hand2"
+            cursor="hand2"      # curseur « main » au survol
         )
         self.carte.pack(anchor="nw", padx=28)
-        self.carte.pack_propagate(False)
+        self.carte.pack_propagate(False)    # garde la taille fixe
 
         self.nom_jeu = CTkLabel(
             self.carte,
@@ -57,6 +66,7 @@ class GameApp(CTk):
         aide.pack(anchor="w", padx=28, pady=14)
 
     def ouvrir_fiche(self, event=None):
+        """Ouvre la fenêtre de détails du jeu."""
 
         # Empêche les fenêtres multiples
         if self.popup is not None and self.popup.winfo_exists():
@@ -68,10 +78,10 @@ class GameApp(CTk):
         self.popup.geometry("900x680")
         self.popup.resizable(False, False)
         self.popup.configure(fg_color="#101112")
-        self.popup.transient(self)
-        self.popup.grab_set()
+        self.popup.transient(self)      # reste au-dessus de la fenêtre principale
+        self.popup.grab_set()           # bloque la fenêtre principale tant qu'elle est ouverte
 
-        # Centrage de la fenêtre
+        # Centrage de la fenêtre sur la fenêtre principale
         self.popup.update_idletasks()
 
         x = self.winfo_rootx() + (self.winfo_width() - 900) // 2
@@ -79,13 +89,8 @@ class GameApp(CTk):
 
         self.popup.geometry(f"+{max(0, x)}+{max(0, y)}")
 
-        contenu = CTkFrame(
-            self.popup, fg_color="transparent"
-        )
-        contenu.pack(
-            fill="both", expand=True,
-            padx=16, pady=16
-        )
+        contenu = CTkFrame(self.popup, fg_color="transparent")
+        contenu.pack(fill="both", expand=True, padx=16, pady=16)
 
         contenu.grid_columnconfigure(1, weight=1)
         contenu.grid_rowconfigure(0, weight=1)
@@ -107,9 +112,7 @@ class GameApp(CTk):
         ).place(relx=0.5, rely=0.5, anchor="center")
 
         # Informations à droite
-        infos = CTkFrame(
-            contenu, fg_color="transparent"
-        )
+        infos = CTkFrame(contenu, fg_color="transparent")
         infos.grid(row=0, column=1, sticky="nsew")
         infos.grid_columnconfigure(0, weight=1)
 
@@ -133,6 +136,7 @@ class GameApp(CTk):
         self.info(infos, "DATE DE SORTIE", "18 novembre 2011")
         self.info(infos, "NOTE MOYENNE", "★ 9.0 / 10")
 
+        # Étoiles de notation
         CTkLabel(
             infos,
             text="TA NOTE (CLIQUE SUR UNE ÉTOILE)",
@@ -141,9 +145,7 @@ class GameApp(CTk):
             anchor="w"
         ).pack(fill="x", pady=(7, 0))
 
-        etoiles = CTkFrame(
-            infos, fg_color="transparent"
-        )
+        etoiles = CTkFrame(infos, fg_color="transparent")
         etoiles.pack(anchor="w", pady=(0, 8))
 
         self.etoile_labels = []
@@ -173,7 +175,7 @@ class GameApp(CTk):
 
         self.changer_note(4)
 
-        # Plateformes
+        # Plateformes (pastilles)
         CTkLabel(
             infos,
             text="PLATEFORMES",
@@ -182,9 +184,7 @@ class GameApp(CTk):
             anchor="w"
         ).pack(fill="x", pady=(2, 4))
 
-        plateformes = CTkFrame(
-            infos, fg_color="transparent"
-        )
+        plateformes = CTkFrame(infos, fg_color="transparent")
         plateformes.pack(anchor="w", pady=(0, 8))
 
         for nom in ("PC", "PlayStation", "Xbox", "Switch"):
@@ -223,7 +223,7 @@ class GameApp(CTk):
             anchor="w"
         ).pack(fill="x", pady=(0, 10))
 
-        # Boutons
+        # Boutons (ils affichent juste un message dans cette maquette)
         CTkButton(
             infos,
             text="FERMER",
@@ -268,6 +268,7 @@ class GameApp(CTk):
             )
         ).pack(fill="x", pady=(5, 0))
 
+        # Clic sur la croix de la fenêtre : on passe par fermer_fiche (libère le grab)
         self.popup.protocol(
             "WM_DELETE_WINDOW",
             self.fermer_fiche
@@ -275,10 +276,9 @@ class GameApp(CTk):
 
     @staticmethod
     def info(parent, label, value):
+        """Affiche un bloc « petit libellé gris + valeur en gras »."""
 
-        bloc = CTkFrame(
-            parent, fg_color="transparent"
-        )
+        bloc = CTkFrame(parent, fg_color="transparent")
         bloc.pack(fill="x", pady=3)
 
         CTkLabel(
@@ -298,22 +298,19 @@ class GameApp(CTk):
         ).pack(fill="x")
 
     def changer_note(self, note):
+        """Allume les `note` premières étoiles et met à jour le texte « n / 5 »."""
 
         self.note = note
 
-        for index, bouton in enumerate(
-            self.etoile_labels, start=1
-        ):
+        for index, bouton in enumerate(self.etoile_labels, start=1):
             bouton.configure(
-                text_color="#ffc400"
-                if index <= note else "#555555"
+                text_color="#ffc400" if index <= note else "#555555"
             )
 
-        self.note_label.configure(
-            text=f"{note} / 5"
-        )
+        self.note_label.configure(text=f"{note} / 5")
 
     def message(self, texte):
+        """Petite boîte de dialogue avec un message et un bouton OK."""
 
         boite = CTkToplevel(self.popup)
         boite.title("Information")
@@ -337,6 +334,7 @@ class GameApp(CTk):
         ).pack(pady=(0, 15))
 
     def fermer_fiche(self):
+        """Ferme la fenêtre de détails et libère la fenêtre principale."""
 
         if self.popup is not None and self.popup.winfo_exists():
             self.popup.grab_release()

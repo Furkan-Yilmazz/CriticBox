@@ -1,3 +1,14 @@
+"""
+Auteur: Thomas,Furkan(commentaires)
+Version: Prototype
+
+ANCIEN PROTOTYPE de la page des jeux (non utilisé par l'appli actuelle).
+
+La version actuelle est dans games.py + catalogue.py. Ce fichier est gardé
+comme référence : même interface, mais sans filtres, sans fiche détaillée
+et sans favoris.
+"""
+
 import queue
 import threading
 from io import BytesIO
@@ -18,7 +29,7 @@ BG = "#0f0f0f"
 PANEL = "#1a1a1a"
 GREY = "#2a2a2a"
 
-COVER_SIZE = (130, 190)
+COVER_SIZE = (130, 190)    # taille des jaquettes (largeur, hauteur)
 
 
 def rounded(img, radius=8):
@@ -54,6 +65,8 @@ def download_image(url, size=COVER_SIZE):
 # Sidebar
 # ───────────────────────────────────────────────
 class Sidebar(CTkFrame):
+    """Menu de gauche (les boutons n'ont pas encore de fonction ici)."""
+
     def __init__(self, master):
         super().__init__(master, width=200, fg_color="#121212", corner_radius=0)
         self.pack_propagate(False)
@@ -61,7 +74,7 @@ class Sidebar(CTkFrame):
         self.logo_label = CTkLabel(self, text="GAMES", font=("Impact", 35), text_color=RED)
         self.logo_label.pack(pady=(30, 10))
 
-        # Bascule JEUX / FILMS
+        # Bascule JEUX / FILMS (ici JEUX est le bouton actif, donc en rouge)
         self.toggle = CTkFrame(self, fg_color=PANEL, corner_radius=8)
         self.toggle.pack(padx=14, pady=(5, 10), fill="x")
         self.toggle.grid_columnconfigure((0, 1), weight=1)
@@ -103,11 +116,13 @@ class GameCard(CTkFrame):
         self.game = game
         self.is_favorite = False
 
+        # Texte sous le titre : "2011 · PC, PS5" (année + plateformes)
         titre = game.get("nom_jeu", "")
         annee = (game.get("date_sortie") or "")[:4]
         plateformes = game.get("platform") or ""
         infos = " · ".join(x for x in (annee, plateformes) if x)
 
+        # Jaquette (image grise tant que la vraie n'est pas téléchargée)
         self.cover = CTkLabel(
             self, text=titre, compound="center",
             image=CTkImage(placeholder(), size=COVER_SIZE),
@@ -115,6 +130,7 @@ class GameCard(CTkFrame):
         )
         self.cover.pack(padx=10, pady=(10, 8))
 
+        # Cœur posé sur la jaquette
         self.heart_btn = CTkButton(self, text="♡", width=22, height=22, corner_radius=11,
                                    fg_color="#0f0f0f", hover_color=GREY, font=("Arial", 12))
         self.heart_btn.place(x=COVER_SIZE[0] - 14, y=18)
@@ -137,7 +153,7 @@ class GameCard(CTkFrame):
 # Zone principale
 # ───────────────────────────────────────────────
 class MainContent(CTkFrame):
-    COLUMNS = 5
+    COLUMNS = 5    # cartes par ligne
 
     def __init__(self, master):
         super().__init__(master, fg_color=BG, corner_radius=0)
@@ -163,10 +179,11 @@ class MainContent(CTkFrame):
         self.grid_frame.pack(anchor="nw", padx=25)
 
         self.cards = []
-        self.poster_queue = queue.Queue()
-        self.after(100, self.load_games)
+        self.poster_queue = queue.Queue()   # file des jaquettes téléchargées
+        self.after(100, self.load_games)    # chargement juste après l'affichage
 
     def load_games(self):
+        """Charge les jeux depuis Supabase et crée une carte pour chacun."""
         games = get_games()
         self.subtitle_label.configure(
             text=f"{len(games)} jeux dans votre collection" if games
@@ -187,12 +204,14 @@ class MainContent(CTkFrame):
         self.cards.append(card)
 
     def _download_posters(self, games):
+        """(Thread) Télécharge chaque jaquette et la dépose dans la file."""
         for index, game in enumerate(games):
             url = game.get("image_url")
             img = download_image(url) if url else None
             self.poster_queue.put((index, img))
 
     def _poll_posters(self):
+        """(Interface) Récupère les jaquettes prêtes et les affiche, toutes les 150 ms."""
         try:
             while True:
                 index, img = self.poster_queue.get_nowait()
@@ -202,9 +221,11 @@ class MainContent(CTkFrame):
             pass
         self.after(150, self._poll_posters)
 
+
 # Fenêtre principale
 
 class GamesPage(CTkFrame):
+    """Page = sidebar + contenu. Le paramètre on_switch permet de changer de page."""
 
     def __init__(self, master, on_switch):
         super().__init__(master, fg_color=BG, corner_radius=0)
@@ -217,6 +238,7 @@ class GamesPage(CTkFrame):
             command=lambda: on_switch("film")
         )
 
+        # Le bouton jeux reste sur la page actuelle
         self.sidebar.btn_jeux.configure(
             command=lambda: on_switch("jeu")
         )
@@ -224,6 +246,9 @@ class GamesPage(CTkFrame):
         self.content = MainContent(self)
         self.content.pack(side="left", fill="both", expand=True)
 
+
 if __name__ == "__main__":
+    # Attention : GamesPage demande 2 paramètres (master, on_switch),
+    # ce test direct ne fonctionne donc plus tel quel.
     app = GamesPage()
     app.mainloop()

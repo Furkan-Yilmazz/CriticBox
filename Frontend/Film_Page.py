@@ -1,3 +1,13 @@
+"""
+Auteur: Thomas,Furkan(commentaires)
+Version: 2.0
+ANCIEN PROTOTYPE de la page des films (non utilisé par l'appli actuelle).
+
+La version actuelle est dans films.py + catalogue.py. Ce fichier est gardé
+comme référence : il contient la même interface mais sans filtres, sans fiche
+détaillée et sans favoris.
+"""
+
 import queue
 import threading
 from io import BytesIO
@@ -18,7 +28,7 @@ BG = "#0f0f0f"
 PANEL = "#1a1a1a"
 GREY = "#2a2a2a"
 
-COVER_SIZE = (130, 190)
+COVER_SIZE = (130, 190)    # taille des affiches (largeur, hauteur)
 
 
 def rounded(img, radius=8):
@@ -54,6 +64,8 @@ def download_image(url, size=COVER_SIZE):
 # Sidebar
 # ───────────────────────────────────────────────
 class Sidebar(CTkFrame):
+    """Menu de gauche (les boutons n'ont pas encore de fonction ici)."""
+
     def __init__(self, master):
         super().__init__(master, width=200, fg_color="#121212", corner_radius=0)
         self.pack_propagate(False)
@@ -105,11 +117,13 @@ class FilmCard(CTkFrame):
         self.film = film
         self.is_favorite = False
 
+        # Texte sous le titre : "2024 · 166 min"
         titre = film.get("titre", "")
         annee = (film.get("date_sortie") or "")[:4]
         duree = film.get("duree_min")
         infos = " · ".join(str(x) for x in (annee, f"{duree} min" if duree else "") if x)
 
+        # Affiche (image grise tant que la vraie n'est pas téléchargée)
         self.cover = CTkLabel(
             self, text=titre, compound="center",
             image=CTkImage(placeholder(), size=COVER_SIZE),
@@ -117,6 +131,7 @@ class FilmCard(CTkFrame):
         )
         self.cover.pack(padx=10, pady=(10, 8))
 
+        # Cœur posé sur l'affiche
         self.heart_btn = CTkButton(self, text="♡", width=22, height=22, corner_radius=11,
                                    fg_color="#0f0f0f", hover_color=GREY, font=("Arial", 12))
         self.heart_btn.place(x=COVER_SIZE[0] - 14, y=18)
@@ -137,7 +152,7 @@ class FilmCard(CTkFrame):
 # Zone principale
 # ───────────────────────────────────────────────
 class MainContent(CTkFrame):
-    COLUMNS = 5
+    COLUMNS = 5    # cartes par ligne
 
     def __init__(self, master):
         super().__init__(master, fg_color=BG, corner_radius=0)
@@ -163,10 +178,11 @@ class MainContent(CTkFrame):
         self.grid_frame.pack(anchor="nw", padx=25)
 
         self.cards = []
-        self.poster_queue = queue.Queue()
-        self.after(100, self.load_films)
+        self.poster_queue = queue.Queue()   # file des affiches téléchargées
+        self.after(100, self.load_films)    # chargement juste après l'affichage
 
     def load_films(self):
+        """Charge les films depuis Supabase et crée une carte pour chacun."""
         films = get_films()
         self.subtitle_label.configure(
             text=f"{len(films)} films dans votre collection" if films
@@ -187,12 +203,14 @@ class MainContent(CTkFrame):
         self.cards.append(card)
 
     def _download_posters(self, films):
+        """(Thread) Télécharge chaque affiche et la dépose dans la file."""
         for index, film in enumerate(films):
             url = film.get("image_url")
             img = download_image(url) if url else None
             self.poster_queue.put((index, img))
 
     def _poll_posters(self):
+        """(Interface) Récupère les affiches prêtes et les affiche, toutes les 150 ms."""
         try:
             while True:
                 index, img = self.poster_queue.get_nowait()
@@ -202,9 +220,11 @@ class MainContent(CTkFrame):
             pass
         self.after(150, self._poll_posters)
 
+
 # Fenêtre principale
 
 class FilmsPage(CTkFrame):
+    """Page = sidebar + contenu. Le paramètre on_switch permet de changer de page."""
 
     def __init__(self, master, on_switch):
         super().__init__(master, fg_color=BG, corner_radius=0)
@@ -225,6 +245,9 @@ class FilmsPage(CTkFrame):
         self.content = MainContent(self)
         self.content.pack(side="left", fill="both", expand=True)
 
+
 if __name__ == "__main__":
+    # Attention : FilmsPage demande 2 paramètres (master, on_switch),
+    # ce test direct ne fonctionne donc plus tel quel.
     app = FilmsPage()
     app.mainloop()

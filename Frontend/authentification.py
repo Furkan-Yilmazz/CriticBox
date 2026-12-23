@@ -1,51 +1,70 @@
-
 """
-Auteur : Furkan YILMAZ
-Version : 0.0
-Date : 25/11/2026
+Auteur: Thomas,Furkan(commentaires)
+Version: 2.0
+Date : 18/12/2026
 
 Authentification : Inscription et Connexion
+(page intégrée à la fenêtre principale, plus de fenêtre CTk séparée)
 """
+
 import db
 import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageTk
 
 
+# ── Couleurs et police de la page ──
 RED, RED_HOVER = "#ee0028", "#ff1a40"
 BG, FIELD, LINE, MUTED = "#0d0d0d", "#1b1b1b", "#2b2b2b", "#9a9a9a"
 FONT = "Arial"
-# PANNEAU GAUCHE
 
+# Délai avant de détruire / changer d'écran après un clic sur un bouton :
+# CustomTkinter lance une animation de clic ~100 ms plus tard, il faut
+# attendre qu'elle soit finie (sinon : "invalid command name ...click_animation").
+CLICK_DELAY = 150
+
+
+# ───────────────────────── PANNEAU GAUCHE ─────────────────────────
 
 class Hero(tk.Canvas):
+    """Panneau décoratif de gauche : dégradé rouge → noir, avec le titre
+    et trois arguments. Il est redessiné à chaque changement de taille."""
 
     def __init__(self, master):
         super().__init__(master, highlightthickness=0, bd=0, bg="#4d0012")
-        self._img = None
+        self._img = None    # on garde une référence à l'image (sinon Tk l'efface)
+        # <Configure> est envoyé quand la taille du canvas change
         self.bind("<Configure>", self._draw)
 
     def _draw(self, e):
+        if not self.winfo_exists():
+            return
+
+        # largeur / hauteur actuelles (minimum 1 pour éviter une image vide)
         w, h = max(e.width, 1), max(e.height, 1)
 
+        # On fabrique le dégradé avec PIL : une ligne horizontale par pixel de hauteur
         img = Image.new("RGB", (w, h))
         d = ImageDraw.Draw(img)
 
-        top, bot = (155, 0, 40), (14, 0, 4)
+        top, bot = (155, 0, 40), (14, 0, 4)   # couleur (R, G, B) en haut et en bas
 
         for y in range(h):
-            t = (y / h) ** 0.9
+            t = (y / h) ** 0.9     # progression de 0 (haut) à 1 (bas)
+            # mélange des deux couleurs, canal par canal
             color = tuple(
                 int(a + (b - a) * t)
                 for a, b in zip(top, bot)
             )
             d.line([(0, y), (w, y)], fill=color)
 
-        self._img = ImageTk.PhotoImage(img)
+        # master=self : l'image appartient bien à ce canvas
+        self._img = ImageTk.PhotoImage(img, master=self)
 
-        self.delete("all")
+        self.delete("all")     # efface l'ancien dessin
         self.create_image(0, 0, image=self._img, anchor="nw")
 
+        # Position du texte : 12 % depuis la gauche, un peu au-dessus du milieu
         x, y = int(w * 0.12), h // 2 - 70
 
         self.create_text(
@@ -62,7 +81,7 @@ class Hero(tk.Canvas):
             anchor="w",
             fill="white",
             font=(FONT, 12),
-            width=int(w * 0.76)
+            width=int(w * 0.76)    # largeur max avant retour à la ligne
         )
 
         textes = [
@@ -71,6 +90,7 @@ class Hero(tk.Canvas):
             "+  Crée ta liste « à voir plus tard »"
         ]
 
+        # une ligne tous les 26 pixels
         for i, texte in enumerate(textes):
             self.create_text(
                 x, y + 85 + i * 26,
@@ -79,10 +99,17 @@ class Hero(tk.Canvas):
                 fill="white",
                 font=(FONT, 10, "bold")
             )
-# CHAMPS DE SAISIE
+
+
+# ───────────────────────── CHAMPS DE SAISIE ─────────────────────────
 
 def field(parent, placeholder, secret=False):
+    """Crée un champ de saisie stylé. Renvoie (cadre, champ) :
+    on place le cadre avec pack(), on lit le texte avec champ.get().
+    secret=True : mot de passe masqué + bouton Afficher / Masquer."""
 
+    # Cadre avec bordure : CTkEntry seul ne permet pas de mettre le bouton
+    # « Afficher » à l'intérieur du même rectangle
     box = ctk.CTkFrame(
         parent,
         fg_color=FIELD,
@@ -93,12 +120,12 @@ def field(parent, placeholder, secret=False):
         width=360
     )
 
-    box.pack_propagate(False)
+    box.pack_propagate(False)    # garde la taille fixée (36 x 360)
 
     entry = ctk.CTkEntry(
         box,
         placeholder_text=placeholder,
-        show="•" if secret else "",
+        show="•" if secret else "",     # "•" masque les caractères tapés
         fg_color="transparent",
         border_width=0,
         text_color="white",
@@ -122,6 +149,7 @@ def field(parent, placeholder, secret=False):
         )
 
         def toggle():
+            """Alterne entre mot de passe masqué et visible."""
             hidden = entry.cget("show") == "•"
 
             entry.configure(show="" if hidden else "•")
@@ -131,23 +159,28 @@ def field(parent, placeholder, secret=False):
         btn.pack(side="right", padx=4)
 
     return box, entry
-# APPLICATION D'AUTHENTIFICATION
 
-class AuthentificationApp(ctk.CTk):
 
-    PREFS = ["Jeux", "Films", "Les deux"]
+# ───────────────────────── PAGE D'AUTHENTIFICATION ─────────────────────────
+class AuthentificationApp(ctk.CTkFrame):
+    """Page complète : panneau décoratif à gauche, formulaire à droite
+    (inscription ou connexion, on alterne entre les deux)."""
 
-    def __init__(self):
-        super().__init__(fg_color=BG)
-        self.connected = False
-        self.title("GAMES & FILMS")
-        self.geometry("1100x760")
-        self.minsize(900, 620)
+    PREFS = ["Jeux", "Films", "Les deux"]   # choix « Tu préfères » à l'inscription
 
+    def __init__(self, master, on_success, start_page="inscription"):
+        """on_success : fonction appelée quand l'utilisateur est connecté ou invité."""
+        super().__init__(master, fg_color=BG)
+
+        self.on_success = on_success
+        self.connected = False     # True si connexion réussie
+        self.guest = False         # True si « Continuer en invité »
+
+        # Deux colonnes de même largeur
         self.grid_columnconfigure((0, 1), weight=1, uniform="c")
         self.grid_rowconfigure(0, weight=1)
 
-        self.pref = tk.StringVar(value="Les deux")
+        self.pref = tk.StringVar(value="Les deux")   # préférence choisie
 
         self.hero = Hero(self)
         self.hero.grid(row=0, column=0, sticky="nsew")
@@ -160,7 +193,8 @@ class AuthentificationApp(ctk.CTk):
 
         self.right.grid(row=0, column=1, sticky="nsew")
 
-        ctk.CTkLabel(
+        # Petite icône de profil décorative en haut à droite
+        self.profil = ctk.CTkLabel(
             self.right,
             text="👤",
             width=30,
@@ -168,19 +202,36 @@ class AuthentificationApp(ctk.CTk):
             corner_radius=15,
             fg_color="#3a3a3a",
             font=(FONT, 12)
-        ).place(relx=1, x=-24, y=20, anchor="ne")
+        )
 
-        self.afficher_inscription()
-    # INSCRIPTION
+        self.profil.place(relx=1, x=-24, y=20, anchor="ne")
 
-    def afficher_inscription(self):
+        # On affiche le formulaire demandé
+        if start_page == "connexion":
+            self.afficher_connexion()
+        else:
+            self.afficher_inscription()
+
+    # ───────── NETTOYAGE DE LA PAGE ─────────
+
+    def nettoyer_page(self):
+        """Supprime le formulaire actuel (sauf l'icône profil) avant d'en afficher un autre."""
 
         for widget in self.right.winfo_children():
-            if widget.winfo_y() != 20:
+
+            if widget != self.profil:
                 widget.destroy()
 
-        self.title("Créer un compte – GAMES")
+    # ───────── INSCRIPTION ─────────
 
+    def afficher_inscription(self):
+        """Construit le formulaire de création de compte."""
+
+        self.nettoyer_page()
+
+        self.winfo_toplevel().title("Créer un compte – GAMES")
+
+        # Cadre de taille fixe, centré dans la colonne de droite
         f = ctk.CTkFrame(
             self.right,
             fg_color="transparent",
@@ -209,6 +260,7 @@ class AuthentificationApp(ctk.CTk):
             font=(FONT, 10)
         ).pack(anchor="w", pady=(0, 6))
 
+        # Champ pseudo
         ctk.CTkLabel(
             f, text="PSEUDO",
             font=(FONT, 9)
@@ -217,6 +269,7 @@ class AuthentificationApp(ctk.CTk):
         box, self.pseudo = field(f, "Ton pseudo")
         box.pack()
 
+        # Champ mot de passe
         ctk.CTkLabel(
             f, text="MOT DE PASSE",
             font=(FONT, 9)
@@ -225,6 +278,7 @@ class AuthentificationApp(ctk.CTk):
         box, self.pw = field(f, "8 caractères minimum", secret=True)
         box.pack()
 
+        # Confirmation du mot de passe
         ctk.CTkLabel(
             f, text="CONFIRMER LE MOT DE PASSE",
             font=(FONT, 9)
@@ -233,6 +287,7 @@ class AuthentificationApp(ctk.CTk):
         box, self.pw2 = field(f, "Répète le mot de passe", secret=True)
         box.pack()
 
+        # Choix de la préférence : trois boutons façon « boutons radio »
         ctk.CTkLabel(
             f, text="TU PRÉFÈRES",
             font=(FONT, 9)
@@ -253,9 +308,10 @@ class AuthentificationApp(ctk.CTk):
                 height=30,
                 corner_radius=4,
                 font=(FONT, 9, "bold"),
-                command=lambda p=p: self.set_pref(p)
+                command=lambda p=p: self.set_pref(p)   # p=p fige la valeur
             )
 
+            # marges : pas de marge à gauche du 1er bouton ni à droite du dernier
             b.grid(
                 row=0,
                 column=i,
@@ -265,8 +321,9 @@ class AuthentificationApp(ctk.CTk):
 
             self.pref_btns[p] = b
 
-        self.set_pref("Les deux")
+        self.set_pref("Les deux")    # sélection par défaut
 
+        # Case à cocher des conditions d'utilisation
         self.cgu = ctk.CTkCheckBox(
             f,
             text="J'accepte les conditions d'utilisation",
@@ -293,6 +350,20 @@ class AuthentificationApp(ctk.CTk):
             command=self.submit_inscription
         ).pack(fill="x")
 
+        # BOUTON INVITÉ : entrer dans l'appli sans compte
+
+        ctk.CTkButton(
+            f,
+            text="CONTINUER EN INVITÉ",
+            height=34,
+            corner_radius=4,
+            fg_color=FIELD,
+            hover_color=LINE,
+            font=(FONT, 10, "bold"),
+            command=self.continuer_invite
+        ).pack(fill="x", pady=(8, 0))
+
+        # Zone des messages d'erreur / de succès
         self.msg = ctk.CTkLabel(
             f,
             text="",
@@ -303,6 +374,7 @@ class AuthentificationApp(ctk.CTk):
 
         self.msg.pack(pady=(8, 0))
 
+        # Lien « Déjà un compte ? Se connecter »
         foot = ctk.CTkFrame(f, fg_color="transparent")
         foot.pack(pady=(4, 0))
 
@@ -321,17 +393,18 @@ class AuthentificationApp(ctk.CTk):
             text_color=RED,
             font=(FONT, 10, "bold"),
             width=0,
-            command=self.afficher_connexion
+            # CLICK_DELAY : on attend la fin de l'animation avant de détruire le bouton
+            command=lambda: self.after(CLICK_DELAY, self.afficher_connexion)
         ).pack(side="left", padx=4)
-    # CONNEXION
+
+    # ───────── CONNEXION ─────────
 
     def afficher_connexion(self):
+        """Construit le formulaire de connexion."""
 
-        for widget in self.right.winfo_children():
-            if widget.winfo_y() != 20:
-                widget.destroy()
+        self.nettoyer_page()
 
-        self.title("Connexion – GAMES")
+        self.winfo_toplevel().title("Connexion – GAMES")
 
         f = ctk.CTkFrame(
             self.right,
@@ -379,18 +452,6 @@ class AuthentificationApp(ctk.CTk):
 
         ctk.CTkButton(
             f,
-            text="Mot de passe oublié ?",
-            fg_color="transparent",
-            hover=False,
-            text_color=RED,
-            font=(FONT, 9, "bold"),
-            width=0,
-            height=20,
-            command=lambda: self.msg.configure(text="Fonction à venir.")
-        ).pack(anchor="e", pady=(8, 8))
-
-        ctk.CTkButton(
-            f,
             text="SE CONNECTER",
             height=34,
             corner_radius=4,
@@ -398,7 +459,20 @@ class AuthentificationApp(ctk.CTk):
             hover_color=RED_HOVER,
             font=(FONT, 10, "bold"),
             command=self.submit_connexion
-        ).pack(fill="x")
+        ).pack(fill="x", pady=(14, 0))
+
+        # BOUTON INVITÉ
+
+        ctk.CTkButton(
+            f,
+            text="CONTINUER EN INVITÉ",
+            height=34,
+            corner_radius=4,
+            fg_color=FIELD,
+            hover_color=LINE,
+            font=(FONT, 10, "bold"),
+            command=self.continuer_invite
+        ).pack(fill="x", pady=(8, 0))
 
         self.msg = ctk.CTkLabel(
             f,
@@ -409,6 +483,7 @@ class AuthentificationApp(ctk.CTk):
 
         self.msg.pack(pady=(8, 0))
 
+        # Lien « Pas encore de compte ? Créer un compte »
         foot = ctk.CTkFrame(f, fg_color="transparent")
         foot.pack(pady=(6, 0))
 
@@ -427,17 +502,24 @@ class AuthentificationApp(ctk.CTk):
             text_color=RED,
             font=(FONT, 10, "bold"),
             width=0,
-            command=self.afficher_inscription
+            command=lambda: self.after(CLICK_DELAY, self.afficher_inscription)
         ).pack(side="left", padx=4)
-    # FONCTIONS
+
+    # ───────── FONCTIONS ─────────
+    def continuer_invite(self):
+        """Entre dans l'appli sans compte (favoris et notes seront désactivés)."""
+        self.guest = True
+        self.connected = False
+        self.after(CLICK_DELAY, self.on_success)
 
     def set_pref(self, value):
+        """Sélectionne une préférence (Jeux / Films / Les deux) et colore le bouton choisi."""
 
         self.pref.set(value)
 
         for p, b in self.pref_btns.items():
 
-            on = p == value
+            on = p == value     # True pour le bouton sélectionné
 
             b.configure(
                 fg_color=RED if on else FIELD,
@@ -445,10 +527,13 @@ class AuthentificationApp(ctk.CTk):
             )
 
     def submit_inscription(self):
+        """Vérifie le formulaire d'inscription puis crée le compte."""
 
         pseudo = self.pseudo.get().strip()
         password = self.pw.get()
 
+        # Vérifications une par une : on s'arrête à la première erreur
+        # (« return self.msg.configure(...) » affiche le message puis quitte)
         if not pseudo:
             return self.msg.configure(text="Choisis un pseudo.")
 
@@ -467,20 +552,23 @@ class AuthentificationApp(ctk.CTk):
                 text="Accepte les conditions d'utilisation pour continuer."
             )
 
-        try:
-            db.sign_up(pseudo, password, self.pref.get())
+        # db.sign_up renvoie (True, None) ou (False, "message d'erreur")
+        ok, erreur = db.sign_up(pseudo, password, self.pref.get())
 
+        if ok:
+            # message vert : l'utilisateur doit ensuite se connecter
             self.msg.configure(
                 text="Compte créé ! Tu peux maintenant te connecter.",
                 text_color="#4ade80"
             )
-
-        except Exception as e:
+        else:
             self.msg.configure(
-                text=f"Erreur lors de l'inscription : {e}"
+                text=f"Erreur lors de l'inscription : {erreur}",
+                text_color="#ff6b81"
             )
 
     def submit_connexion(self):
+        """Vérifie le formulaire de connexion puis connecte l'utilisateur."""
 
         pseudo = self.user.get().strip()
         password = self.login_pw.get()
@@ -495,12 +583,24 @@ class AuthentificationApp(ctk.CTk):
         if not succes:
             return self.msg.configure(text=erreur)
 
+        # Connexion réussie : on prévient la fenêtre principale (après le délai du clic)
         self.connected = True
-        self.destroy()
+        self.guest = False
+        self.after(CLICK_DELAY, self.on_success)
 
+
+# TEST : lancer ce fichier seul affiche uniquement la page d'authentification
 if __name__ == "__main__":
 
     ctk.set_appearance_mode("dark")
 
-    app = AuthentificationApp()
+    app = ctk.CTk()
+    app.geometry("1100x760")
+    app.minsize(900, 620)
+
+    AuthentificationApp(
+        app,
+        lambda: print("connexion réussie / invité")
+    ).pack(fill="both", expand=True)
+
     app.mainloop()

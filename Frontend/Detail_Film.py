@@ -1,3 +1,13 @@
+"""
+Auteur: Thomas,Furkan(commentaires)
+Version: 2.0
+ANCIEN PROTOTYPE de la fenêtre de détails d'un film (non utilisé par l'appli).
+
+Les données sont écrites « en dur » (Dune : Deuxième partie) : c'était une
+maquette pour dessiner l'interface. La vraie version, branchée sur la base de
+données, est fiche.py.
+"""
+
 from customtkinter import *
 
 set_appearance_mode("dark")
@@ -13,8 +23,8 @@ class FilmApp(CTk):
         self.minsize(620, 420)
         self.configure(fg_color="#090b0d")
 
-        self.popup = None
-        self.note = 4
+        self.popup = None    # la fenêtre de détails (None = fermée)
+        self.note = 4        # note initiale de la maquette
 
         titre = CTkLabel(
             self, text="Mes films",
@@ -28,10 +38,10 @@ class FilmApp(CTk):
             self, width=165, height=238,
             fg_color="#75401f", corner_radius=7,
             border_width=1, border_color="#168bd0",
-            cursor="hand2"
+            cursor="hand2"      # curseur « main » au survol
         )
         self.carte.pack(anchor="nw", padx=28)
-        self.carte.pack_propagate(False)
+        self.carte.pack_propagate(False)    # garde la taille fixe
 
         self.nom_film = CTkLabel(
             self.carte,
@@ -54,6 +64,7 @@ class FilmApp(CTk):
         aide.pack(anchor="w", padx=28, pady=14)
 
     def ouvrir_fiche(self, event=None):
+        """Ouvre la fenêtre de détails du film."""
         # Empêche d'ouvrir plusieurs fenêtres identiques
         if self.popup is not None and self.popup.winfo_exists():
             self.popup.focus()
@@ -64,10 +75,12 @@ class FilmApp(CTk):
         self.popup.geometry("900x680")
         self.popup.resizable(False, False)
         self.popup.configure(fg_color="#101112")
-        self.popup.transient(self)
-        self.popup.grab_set()
+        self.popup.transient(self)      # reste au-dessus de la fenêtre principale
+        self.popup.grab_set()           # bloque la fenêtre principale tant qu'elle est ouverte
 
         # Centre la fenêtre par rapport à la fenêtre principale
+        # (les valeurs 680 / 440 ne correspondent pas à la taille réelle 900x680 :
+        # la fenêtre est donc légèrement décalée)
         self.popup.update_idletasks()
         x = self.winfo_rootx() + (self.winfo_width() - 680) // 2
         y = self.winfo_rooty() + (self.winfo_height() - 440) // 2
@@ -113,6 +126,7 @@ class FilmApp(CTk):
         self.info(infos, "DURÉE ET ANNÉE", "2h 46 · 2024")
         self.info(infos, "NOTE MOYENNE", "★ 8.5 / 10")
 
+        # Étoiles de notation
         CTkLabel(
             infos, text="TA NOTE (CLIQUE SUR UNE ÉTOILE)",
             text_color="#aaaaaa", font=CTkFont(size=10), anchor="w"
@@ -139,6 +153,7 @@ class FilmApp(CTk):
         self.note_label.pack(side="left", padx=(8, 0))
         self.changer_note(4)
 
+        # Plateformes de visionnage (pastilles)
         CTkLabel(
             infos, text="OÙ REGARDER",
             text_color="#aaaaaa", font=CTkFont(size=10), anchor="w"
@@ -153,6 +168,7 @@ class FilmApp(CTk):
                 font=CTkFont(size=10), padx=10, pady=5
             ).pack(side="left", padx=(0, 6))
 
+        # Description
         CTkLabel(
             infos, text="DESCRIPTION",
             text_color="#aaaaaa", font=CTkFont(size=10), anchor="w"
@@ -166,6 +182,7 @@ class FilmApp(CTk):
             wraplength=420, justify="left", anchor="w"
         ).pack(fill="x", pady=(0, 10))
 
+        # Boutons (ils affichent juste un message dans cette maquette)
         CTkButton(
             infos, text="FERMER", height=30,
             fg_color="#292929", hover_color="#3b3b3b",
@@ -191,10 +208,12 @@ class FilmApp(CTk):
             command=lambda: self.message("Ajoute ici le lien de ta bande-annonce.")
         ).pack(fill="x", pady=(5, 0))
 
+        # Clic sur la croix de la fenêtre : on passe par fermer_fiche (libère le grab)
         self.popup.protocol("WM_DELETE_WINDOW", self.fermer_fiche)
 
     @staticmethod
     def info(parent, label, value):
+        """Affiche un bloc « petit libellé gris + valeur en gras »."""
         bloc = CTkFrame(parent, fg_color="transparent")
         bloc.pack(fill="x", pady=3)
         CTkLabel(
@@ -207,12 +226,14 @@ class FilmApp(CTk):
         ).pack(fill="x")
 
     def changer_note(self, note):
+        """Allume les `note` premières étoiles et met à jour le texte « n / 5 »."""
         self.note = note
         for index, bouton in enumerate(self.etoile_labels, start=1):
             bouton.configure(text_color="#ffc400" if index <= note else "#555555")
         self.note_label.configure(text=f"{note} / 5")
 
     def message(self, texte):
+        """Petite boîte de dialogue avec un message et un bouton OK."""
         boite = CTkToplevel(self.popup)
         boite.title("Information")
         boite.geometry("320x130")
@@ -228,6 +249,7 @@ class FilmApp(CTk):
         ).pack(pady=(0, 15))
 
     def fermer_fiche(self):
+        """Ferme la fenêtre de détails et libère la fenêtre principale."""
         if self.popup is not None and self.popup.winfo_exists():
             self.popup.grab_release()
             self.popup.destroy()

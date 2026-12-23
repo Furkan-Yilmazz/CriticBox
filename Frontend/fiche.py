@@ -1,6 +1,6 @@
 """
 Auteur: Thomas,Furkan(commentaires)
-Version: 2.0
+Version: 2.1
 Fenêtre de détails d'un film ou d'un jeu (même code pour les deux)."""
 
 import threading

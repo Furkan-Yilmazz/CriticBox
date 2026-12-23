@@ -82,7 +82,7 @@ class Sidebar(CTkFrame):
                                   fg_color=RED, hover_color="#c70022",
                                   font=("Arial", 10, "bold"))
         self.btn_jeux.grid(row=0, column=0, padx=3, pady=3, sticky="ew")
-        self.btn_films = CTkButton(self.toggle, text="FILMS", height=26, corner_radius=8,
+        self.btn_films = CTkButton(self.toggle, text="FILMS/SERIES", height=26, corner_radius=8,
                                    fg_color="transparent", hover_color=GREY,
                                    text_color="#cccccc", font=("Arial", 10, "bold"))
         self.btn_films.grid(row=0, column=1, padx=3, pady=3, sticky="ew")
@@ -235,7 +235,7 @@ class GamesPage(CTkFrame):
 
         # Navigation vers les films
         self.sidebar.btn_films.configure(
-            command=lambda: on_switch("film")
+            command=lambda: on_switch("film/serie")
         )
 
         # Le bouton jeux reste sur la page actuelle

@@ -18,7 +18,7 @@ class FilmApp(CTk):
     def __init__(self):
         super().__init__()
 
-        self.title("Ma bibliothèque de films")
+        self.title("Ma bibliothèque de films/series")
         self.geometry("760x470")
         self.minsize(620, 420)
         self.configure(fg_color="#090b0d")
@@ -27,7 +27,7 @@ class FilmApp(CTk):
         self.note = 4        # note initiale de la maquette
 
         titre = CTkLabel(
-            self, text="Mes films",
+            self, text="Mes films/series",
             font=CTkFont(size=25, weight="bold"),
             text_color="white"
         )
@@ -58,7 +58,7 @@ class FilmApp(CTk):
             widget.bind("<Button-1>", self.ouvrir_fiche)
 
         aide = CTkLabel(
-            self, text="Clique sur l'affiche pour voir les détails du film.",
+            self, text="Clique sur l'affiche pour voir les détails du film/seires.",
             text_color="#999999", font=CTkFont(size=12)
         )
         aide.pack(anchor="w", padx=28, pady=14)

@@ -12,7 +12,7 @@ n'existe pas encore, la page s'affiche quand même avec une valeur par défaut) 
 
     db.current_pseudo()            -> "Alexandre"
     db.member_since()              -> "2026-11-03"  (date ISO d'inscription)
-    db.get_user_ratings()          -> [ {"kind": "jeu" | "film",
+    db.get_user_ratings()          -> [ {"kind": "jeu" | "film/serie",
                                          "title": "The Forest",
                                          "note": 4,
                                          "date": "2026-11-20",
@@ -278,7 +278,7 @@ class ProfilPage(CTkFrame):
         chips = CTkFrame(card, fg_color="transparent")
         chips.pack(fill="x", padx=14, pady=(0, 8))
         self.chips = {}
-        for cle, texte in (("tout", "TOUT"), ("jeu", "JEUX"), ("film", "FILMS")):
+        for cle, texte in (("tout", "TOUT"), ("jeu", "JEUX"), ("film", "FILMS/SERIES")):
             b = CTkButton(chips, text=texte, width=54, height=24, corner_radius=6,
                           font=("Arial", 8, "bold"),
                           command=lambda c=cle: self.set_filtre(c))
@@ -339,7 +339,7 @@ class ProfilPage(CTkFrame):
                      text_color="white", anchor="w").pack(fill="x", padx=12, pady=(10, 0))
 
             # Type + date (ex. « JEU · 20 NOV. 2026 »)
-            genre = "JEU" if r.get("kind") == "jeu" else "FILM"
+            genre = "JEU" if r.get("kind") == "jeu" else "FILM/SERIE"
             date = _date_courte(r.get("date"))
             CTkLabel(ligne, text=f"{genre} · {date}" if date else genre,
                      font=("Arial", 8, "bold"), text_color=MUTED,

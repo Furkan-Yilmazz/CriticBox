@@ -69,7 +69,7 @@ class Hero(tk.Canvas):
 
         self.create_text(
             x, y,
-            text="GAMES & FILMS",
+            text="GAMES & FILMS/SERIES",
             anchor="w",
             fill="white",
             font=(FONT, 30, "bold")
@@ -77,7 +77,7 @@ class Hero(tk.Canvas):
 
         self.create_text(
             x, y + 45,
-            text="Trouve ton prochain jeu ou film en quelques clics.",
+            text="Trouve ton prochain jeu ou film/series en quelques clics.",
             anchor="w",
             fill="white",
             font=(FONT, 12),
@@ -85,7 +85,7 @@ class Hero(tk.Canvas):
         )
 
         textes = [
-            "★  Note tes jeux et tes films",
+            "★  Note tes jeux et tes films/series",
             "♥  Garde tes favoris au même endroit",
             "+  Crée ta liste « à voir plus tard »"
         ]
@@ -166,7 +166,7 @@ class AuthentificationApp(ctk.CTkFrame):
     """Page complète : panneau décoratif à gauche, formulaire à droite
     (inscription ou connexion, on alterne entre les deux)."""
 
-    PREFS = ["Jeux", "Films", "Les deux"]   # choix « Tu préfères » à l'inscription
+    PREFS = ["Jeux", "Films/Series", "Les deux"]   # choix « Tu préfères » à l'inscription
 
     def __init__(self, master, on_success, start_page="inscription"):
         """on_success : fonction appelée quand l'utilisateur est connecté ou invité."""
@@ -513,7 +513,7 @@ class AuthentificationApp(ctk.CTkFrame):
         self.after(CLICK_DELAY, self.on_success)
 
     def set_pref(self, value):
-        """Sélectionne une préférence (Jeux / Films / Les deux) et colore le bouton choisi."""
+        """Sélectionne une préférence (Jeux / Films/Series / Les deux) et colore le bouton choisi."""
 
         self.pref.set(value)
 

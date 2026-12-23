@@ -33,11 +33,11 @@ def film_fields(f):
 # permet de réutiliser le même code pour les films et pour les jeux.
 FILMS = {
     "kind": "film",                       # identifiant du type (utilisé par db.py)
-    "logo": "FILMS",                      # texte du logo dans la sidebar
-    "window_title": "Film",               # titre de la fenêtre
-    "heading": "Ma collection de films",  # grand titre de la page
+    "logo": "FILMS/SERIES",                      # texte du logo dans la sidebar
+    "window_title": "Film/Serie",               # titre de la fenêtre
+    "heading": "Ma collection de films/series",  # grand titre de la page
     "plural": "films",                    # pour "12 films dans votre collection"
-    "search_hint": "Rechercher un film...",
+    "search_hint": "Rechercher un film/serie...",
     "loader": db.get_films,               # fonction qui charge les films (Supabase)
     "id_key": "id_film",                  # colonne de l'identifiant
     "title_key": "titre",                 # colonne du titre
@@ -66,4 +66,4 @@ class FilmsPage(Page):
 # Permet de lancer directement ce fichier : on passe par main.py
 if __name__ == "__main__":
     import main
-    main.run("film")
+    main.run("film/serie")

@@ -70,7 +70,7 @@ class Sidebar(CTkFrame):
         super().__init__(master, width=200, fg_color="#121212", corner_radius=0)
         self.pack_propagate(False)
 
-        self.logo_label = CTkLabel(self, text="FILMS", font=("Impact", 35), text_color=RED)
+        self.logo_label = CTkLabel(self, text="FILMS/SERIES", font=("Impact", 35), text_color=RED)
         self.logo_label.pack(pady=(30, 10))
 
         # Bascule FILMS / JEUX
@@ -78,7 +78,7 @@ class Sidebar(CTkFrame):
         self.toggle.pack(padx=14, pady=(5, 10), fill="x")
         self.toggle.grid_columnconfigure((0, 1), weight=1)
 
-        self.btn_films = CTkButton(self.toggle, text="FILMS", height=26, corner_radius=8,
+        self.btn_films = CTkButton(self.toggle, text="FILMS/SERIES", height=26, corner_radius=8,
                                    fg_color=RED, hover_color="#c70022",
                                    font=("Arial", 10, "bold"))
         self.btn_films.grid(row=0, column=0, padx=3, pady=3, sticky="ew")
@@ -89,7 +89,7 @@ class Sidebar(CTkFrame):
         self.btn_jeux.grid(row=0, column=1, padx=3, pady=3, sticky="ew")
 
         # Recherche
-        self.search_entry = CTkEntry(self, placeholder_text="Rechercher un film...",
+        self.search_entry = CTkEntry(self, placeholder_text="Rechercher un film/serie...",
                                      height=30, corner_radius=6, fg_color=PANEL,
                                      border_width=0, font=("Arial", 10))
         self.search_entry.pack(padx=14, pady=5, fill="x")
@@ -169,7 +169,7 @@ class MainContent(CTkFrame):
                                 fg_color="#3a3a3a", hover_color="#4a4a4a")
         self.avatar.pack(side="right", anchor="n")
 
-        self.subtitle_label = CTkLabel(self, text="Chargement des films...",
+        self.subtitle_label = CTkLabel(self, text="Chargement des films/series...",
                                        font=("Arial", 11), text_color="#9a9a9a")
         self.subtitle_label.pack(anchor="w", padx=25, pady=(0, 12))
 
@@ -185,8 +185,8 @@ class MainContent(CTkFrame):
         """Charge les films depuis Supabase et crée une carte pour chacun."""
         films = get_films()
         self.subtitle_label.configure(
-            text=f"{len(films)} films dans votre collection" if films
-            else "Aucun film trouvé (vérifie la connexion Supabase)"
+            text=f"{len(films)} films/series dans votre collection" if films
+            else "Aucun film/seires trouvé (vérifie la connexion Supabase)"
         )
         for film in films:
             self.add_film(film)
@@ -239,7 +239,7 @@ class FilmsPage(CTkFrame):
 
         # Le bouton films reste sur la page actuelle
         self.sidebar.btn_films.configure(
-            command=lambda: on_switch("film")
+            command=lambda: on_switch("film/serie")
         )
 
         self.content = MainContent(self)

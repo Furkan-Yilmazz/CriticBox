@@ -20,7 +20,7 @@ set_appearance_mode("dark")
 # ───────────────────────── Sidebar (menu de gauche) ─────────────────────────
 
 class Sidebar(CTkFrame):
-    """Menu latéral : logo, bascule FILMS/JEUX, recherche et boutons de filtre.
+    """Menu latéral : logo, bascule FILMS/SERIES/JEUX, recherche et boutons de filtre.
     Il ne contient aucune logique : chaque bouton appelle une fonction (on_...)
     fournie par la Page."""
 
@@ -37,7 +37,7 @@ class Sidebar(CTkFrame):
         toggle = CTkFrame(self, fg_color=PANEL, corner_radius=8)
         toggle.pack(padx=14, pady=(5, 10), fill="x")
         toggle.grid_columnconfigure((0, 1), weight=1)
-        for col, (kind, text) in enumerate((("film", "FILMS"), ("jeu", "JEUX"))):
+        for col, (kind, text) in enumerate((("film", "FILMS/SERIES"), ("jeu", "JEUX"))):
             # le bouton du type affiché actuellement est rouge ("actif")
             actif = kind == cfg["kind"]
             CTkButton(toggle, text=text, height=26, corner_radius=8,

@@ -1,6 +1,6 @@
 """
-Auteur: Thomas,Furkan(commentaires)
-Version: 2.0
+Auteur: Thomas,Furkan
+Version: 2.1
 
 Accès aux données Supabase pour l'application Games & Films.
 
@@ -396,6 +396,19 @@ def get_rating(kind, item_id):
         print("Erreur get_rating :", e)
         return 0
 
+def get_average(kind, item_id):
+    """Renvoie (moyenne, nombre de notes) pour ce film / jeu, ou (0, 0) s'il n'y a aucune note."""
+    col = COL[kind]
+    try:
+        rows = (client().table(T_NOTE[kind]).select("note")
+                .eq(col, item_id).execute().data)
+        notes = [r["note"] for r in rows if r.get("note")]
+        if not notes:
+            return 0, 0
+        return sum(notes) / len(notes), len(notes)
+    except Exception as e:
+        print("Erreur get_average :", e)
+        return 0, 0
 
 def get_user_review(kind, item_id):
     """Critique (note + commentaire) de l'utilisateur, ou None s'il n'en a pas."""

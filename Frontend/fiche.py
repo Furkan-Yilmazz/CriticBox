@@ -1,6 +1,6 @@
 """
-Auteur: Thomas,Furkan(commentaires)
-Version: 2.1
+Auteur: Thomas,Furkan
+Version: 2.2
 Fenêtre de détails d'un film ou d'un jeu (même code pour les deux)."""
 
 import threading
@@ -23,7 +23,7 @@ class Fiche(CTkToplevel):
     """Fenêtre secondaire (popup) affichant tous les détails d'un film / jeu :
     affiche, infos, note, commentaire, critiques des autres, boutons d'action."""
 
-    W, H = 1920, 1080   # taille de la fenêtre
+    W, H = 970, 1080   # taille de la fenêtre
 
     def __init__(self, master, cfg, item, is_favorite, on_favorite,
                  in_later=False, on_later=None):
@@ -52,7 +52,7 @@ class Fiche(CTkToplevel):
         self.configure(fg_color="#101112")
         self.transient(master)    # la fiche reste au-dessus de la fenêtre principale
         # On centre la fiche sur la fenêtre principale
-        self.geometry(f"{self.W}x{self.H}+0+0")
+        self.geometry(f"{self.W}x{self.H}+400+0")
         # grab_set (bloque la fenêtre principale) est fait avec un léger délai,
         # sinon la fenêtre n'est pas encore visible et l'appel échoue
         self.after(150, self._take_focus)
@@ -83,6 +83,14 @@ class Fiche(CTkToplevel):
         # développeur, éditeur...) : une fonction différente pour films et jeux
         for label, value in cfg["fields"](item):
             self._info(infos, label, value or "—")
+
+        # ── Note moyenne de tous les utilisateurs ──
+        CTkLabel(infos, text="NOTE MOYENNE", text_color="#aaaaaa",
+                 font=("Arial", 9), anchor="w").pack(fill="x", pady=(3, 0))
+        self.avg_label = CTkLabel(infos, text="", text_color="white",
+                                  font=("Arial", 12, "bold"), anchor="w")
+        self.avg_label.pack(fill="x")
+        self.update_average()
 
         # ── Étoiles de notation ──
         CTkLabel(infos, text="TA NOTE (CLIQUE SUR UNE ÉTOILE)", text_color="#aaaaaa",
@@ -219,6 +227,15 @@ class Fiche(CTkToplevel):
         """Affiche un message en bas de la fiche."""
         self.status.configure(text=text)
 
+    def update_average(self):
+        """Affiche la moyenne des notes et le nombre d'avis."""
+        moyenne, n = db.get_average(self.kind, self.item_id)
+        if n:
+            self.avg_label.configure(
+                text=f"★ {moyenne:.1f} / 5  ({n} avis)".replace(".", ","))
+        else:
+            self.avg_label.configure(text="Pas encore de note")
+
     def show_note(self, note):
         """Allume les `note` premières étoiles et met à jour le texte « 4 / 5 »."""
         for i, star in enumerate(self.stars, start=1):
@@ -300,7 +317,11 @@ class Fiche(CTkToplevel):
                 commentaire
         ):
             self.say("Critique publiée !")
-            self.load_reviews()      # recharge la liste pour afficher la nouvelle critique
+            self.load_reviews()
+            self.say("Critique publiée !")
+            self.load_reviews()
+            self.update_average()  # ← nouvelle ligne
+            # recharge la liste pour afficher la nouvelle critique
         else:
             self.say("Impossible de publier la critique.")
 

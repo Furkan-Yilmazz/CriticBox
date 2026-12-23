@@ -19,8 +19,8 @@ class GameApp(CTk):
         super().__init__()
 
         self.title("Ma bibliothèque de jeux")
-        self.geometry("760x470")
-        self.minsize(620, 420)
+        self.geometry("1920x1080")
+        self.minsize(760, 470)
         self.configure(fg_color="#090b0d")
 
         self.popup = None    # la fenêtre de détails (None = fermée)

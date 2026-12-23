@@ -23,7 +23,7 @@ class Fiche(CTkToplevel):
     """Fenêtre secondaire (popup) affichant tous les détails d'un film / jeu :
     affiche, infos, note, commentaire, critiques des autres, boutons d'action."""
 
-    W, H = 900, 720   # taille de la fenêtre
+    W, H = 1920, 1080   # taille de la fenêtre
 
     def __init__(self, master, cfg, item, is_favorite, on_favorite,
                  in_later=False, on_later=None):
@@ -52,9 +52,7 @@ class Fiche(CTkToplevel):
         self.configure(fg_color="#101112")
         self.transient(master)    # la fiche reste au-dessus de la fenêtre principale
         # On centre la fiche sur la fenêtre principale
-        x = master.winfo_rootx() + (master.winfo_width() - self.W) // 2
-        y = master.winfo_rooty() + (master.winfo_height() - self.H) // 2
-        self.geometry(f"{self.W}x{self.H}+{max(0, x)}+{max(0, y)}")
+        self.geometry(f"{self.W}x{self.H}+0+0")
         # grab_set (bloque la fenêtre principale) est fait avec un léger délai,
         # sinon la fenêtre n'est pas encore visible et l'appel échoue
         self.after(150, self._take_focus)
